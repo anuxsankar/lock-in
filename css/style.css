@@ -280,3 +280,36 @@ button.option:hover { border-color: var(--quiet); }
 }
 .table .facts span { position: relative; }
 .shape { width: 1.2rem; height: 1.2rem; flex: none; }
+
+/* ---------- v0.2: sleeker skin ---------- */
+:root {
+  --surface: rgba(255, 255, 255, .045);
+  --surface-2: rgba(255, 255, 255, .08);
+  --line: rgba(255, 255, 255, .1);
+  --ink: #F4F4F6;
+  --quiet: #A1A1AA;
+  --faint: #71717A;
+  --spent: #3F3F46;
+}
+body { --room: #0B0B10; background: radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.06), transparent 60%), var(--room); }
+body[data-mode="act2"] { --room: #0A0D16; }
+body[data-mode="steal"] { --room: #130A10; }
+body[data-mode="final"], body[data-mode="results"] { --room: #100E0A; }
+.seat, .table, .panel, .stat, .option, .tile, .rankrow, .name-field, .award, .chip-tag { border: 1px solid var(--line); backdrop-filter: blur(12px); }
+.seat, .table, .panel, .stat { border-radius: 1.1rem; }
+.option, .tile, .btn, .rankrow, .name-field { border-radius: .9rem; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); font-weight: 500; }
+.btn.primary, .btn.on { background: var(--ink); color: #0B0B10; border-color: var(--ink); }
+.stepper .step { border-radius: 50%; }
+.banner { border-bottom-width: 1px; }
+.banner-text { font-weight: 600; letter-spacing: -0.03em; }
+.banner-text .who { border-radius: 999px; padding: 0 .7rem; }
+.question { font-weight: 600; letter-spacing: -0.025em; }
+.title { font-weight: 700; letter-spacing: -0.05em; }
+.hero, .stepper .value, .seat .ch, .table .jp .num { font-weight: 600; letter-spacing: -0.04em; }
+.seat::before { width: 3px; }
+.seat.acting { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 8px 30px -12px var(--c); }
+.tile.hard { background: var(--surface-2); }
+.option.locked, .option.right { color: #0B0B10; }
+.option.locked .letter, .option.right .letter { color: #0B0B10; }
+.panel-title, .jp-label { letter-spacing: .14em; font-size: .72rem; }
