@@ -32,7 +32,12 @@ The rules draft and the screens canvas left some things open. These are the call
 
 - **Help is `Esc` (or `?`), not `H`**, because `H` picks a Hard tile on the board.
 - **Dice roll is `Ctrl R`**, because a bare `R` would type into the guess boxes.
-- **Steal input:** the first digit picks the bidder by their rail position (the small keycap on each seat), then digits type the amount. `Backspace` on an empty amount un-picks the bidder.
+- **Steal input is steppers, not typing:** the next bid starts at one more than the top bid; `←` `→` (or the − + buttons) change it, and a bidder's seat number (or their button) places it.
+- **Final wager is a stepper too**, with None, Half and All in shortcuts.
 - **Undo (`Z`)** steps back through up to 300 moves, including across turns.
 - **Saving:** every move is saved in the browser (`localStorage`). The start screen offers to resume an unfinished game.
-- The layout targets a 1280 by 720 frame and scales with the window, so text stays readable from a few metres on a laptop or a TV.
+- **Look (v0.1, after Anu's feedback):** plain and flat. Geist typeface (Vercel with Basement Studio, open licence, shipped with the game). The banner is the action line with the acting player's name in their colour, not a full colour bar.
+- **Scaling:** the page scales with the window up to a 24 px base size and a 90rem-wide layout, so very large screens show the same page centred instead of stretched.
+- **Mode tint:** the room colour shifts subtly for Act 2 (bluer), the steal (wine) and the final wager and results (warmer).
+- **Grouping:** players' own info (chips, this turn's move, tags) stays on their seat; table info (jackpot, live pot, act, turn, minimum stake) sits in one Table panel at the end of the rail. Each decision's number, stepper, payouts and buttons sit together in one panel.
+- **Coins:** when any chip count, the pot or the jackpot changes, coins rain into the number (gain) or fly out of it (loss) and the number counts over.

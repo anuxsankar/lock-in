@@ -33,8 +33,8 @@ After two acts on the board, everyone makes a **final wager** (last place first)
 | Betting | `B` Back, `D` Doubt, `P` Pass, digits for amount, `Enter` confirm |
 | Answer | `A`–`D` lock the answer |
 | Press | `X` Press, `Space` hold |
-| Steal | seat number `1`–`4` (rail position) picks the bidder, then type the amount, `Enter` bids; `Enter` with nothing typed sells to the top bid; `N` no bids |
-| Final wager | digits, `Enter` |
+| Steal | `←` `→` set the next bid, then the bidder's seat number `1`–`4` (rail position) places it; `Enter` sells to the top bid; `N` no bids |
+| Final wager | `←` `→` ±1, `↑` `↓` ±5, `Enter` lock |
 | Continue screens | `Space` |
 
 Everything also works with the mouse.
@@ -52,4 +52,4 @@ npm test
 - `data/questions.json` is the question set. After editing it, run `npm run build:questions` to regenerate `js/questions.js` (the game loads questions from a script, not `fetch`, so it works from `file://`).
 - `NOTES.md` lists the calls made where the rules or design left something open.
 
-The Archivo font is by Omnibus-Type, under the SIL Open Font License (`fonts/OFL.txt`).
+The typeface is Geist, by Vercel with Basement Studio, under the SIL Open Font License (`fonts/OFL.txt`).

@@ -26,7 +26,7 @@
   var lateTimeout = null;
 
   function freshUi() {
-    return { col: null, stake: null, move: null, amount: null, bidder: null, buffer: '', guesses: {} };
+    return { col: null, stake: null, move: null, amount: null, bid: null, wager: null, guesses: {} };
   }
 
   // ---------- small helpers ----------
@@ -158,7 +158,7 @@
     if (!game) return { text: 'Who’s playing?', rule: 'Two to four players. One person drives the keyboard for everyone.' };
     var t = game.turn;
     var a = actorOf(game);
-    var who = a !== null ? '<span class="who">' + nameOf(a) + '</span>: ' : '';
+    var who = a !== null ? '<span class="who">' + nameOf(a) + '</span> ' : '';
     switch (game.phase) {
       case 'order': return { text: 'CLOSEST GUESS: everyone guess the number', rule: 'Closest goes first, the others follow by how close they were.' };
       case 'orderReveal': return { text: 'Turn order is set', rule: 'Seats on the rail are now in turn order, left to right.' };
@@ -168,7 +168,7 @@
       case 'board': return { text: who + 'pick a category and difficulty', rule: E.mustTakeHard(game, a) ? 'You still owe a Hard tile this act, so it has to be Hard.' : 'Harder tiles pay better odds.' };
       case 'claim': return { text: who + 'do you know it? Claim a stake or fold', rule: 'Don’t say the answer yet!' };
       case 'bet': return { text: who + 'Back, Doubt or Pass', rule: 'No naming answers! ' + nameOf(t.answerer) + ' staked ' + t.stake + '.' };
-      case 'answer': return { text: '<span class="who">' + nameOf(t.answerer) + '</span>: say your answer out loud', rule: 'Bets are closed. The driver locks the answer.' };
+      case 'answer': return { text: '<span class="who">' + nameOf(t.answerer) + '</span> say your answer out loud', rule: 'Bets are closed. The driver locks the answer.' };
       case 'press': return { text: who + 'Press or hold? Everyone else, react!', rule: 'Press doubles your stake and every Doubt. Backs stay the same.' };
       case 'reveal': return t.result === 'right'
         ? { text: who + 'Right!', rule: t.log.join(' ') }
@@ -188,6 +188,16 @@
     return { text: '', rule: '' };
   }
 
+  // A subtle room tint per game mode (see body[data-mode] in the CSS).
+  function modeOf(g) {
+    if (!g) return 'setup';
+    if (g.phase === 'results') return 'results';
+    if (g.final) return 'final';
+    if (['steal', 'stealAnswer', 'stealReveal', 'settle'].indexOf(g.phase) !== -1) return 'steal';
+    if (g.act === 1 && g.board) return 'act2';
+    return 'board';
+  }
+
   function renderBanner() {
     var b = bannerFor();
     var banner = $('banner');
@@ -197,18 +207,7 @@
     $('banner-text').innerHTML = b.text;
     $('banner-rule').innerHTML = b.rule || '';
 
-    var pills = [];
-    if (game && game.phase !== 'order' && game.phase !== 'orderReveal') {
-      if (game.board) {
-        pills.push('<span class="pill">Act ' + (game.act + 1) + '</span>');
-        pills.push('<span class="pill">Turn ' + Math.min(game.turnNumber + 1, game.turnsPerAct * 2) + ' of ' + game.turnsPerAct * 2 + '</span>');
-        if (game.act === 1) pills.push('<span class="pill">Min stake ' + E.minStake(game) + '</span>');
-      } else if (game.final) {
-        pills.push('<span class="pill">Final</span>');
-      }
-      pills.push('<span class="pill jackpot' + (game.jackpot >= 10 ? ' hot' : '') + '">Jackpot ' + game.jackpot + '</span>');
-    }
-    $('banner-pills').innerHTML = pills.join('');
+    document.body.setAttribute('data-mode', modeOf(game));
 
     // Timer: restart only when the phase or actor changes.
     var k = game ? game.phase + ':' + a + ':' + game.turnNumber : 'setup';
@@ -232,10 +231,13 @@
 
   // ---------- rail ----------
 
+  var COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFD23F"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8901A" stroke-width="2"/></svg>';
+
   function renderRail() {
     var html = '';
     var order = railOrder();
     var a = actorOf(game);
+    var count = game ? order.length : CONFIG.maxPlayers;
     var leader = null;
     if (game && game.phase !== 'order') {
       var st = E.standings(game);
@@ -245,9 +247,9 @@
     var stealing = game && game.phase === 'steal';
     var eligible = stealing ? E.stealEligible(game) : [];
 
-    for (var pos = 0; pos < CONFIG.maxPlayers; pos++) {
-      if (!game || pos >= order.length) {
-        html += '<div class="seat empty" style="--c:' + SEATS[pos].color + '">' + shape(pos) + '<div class="nm">' + (game ? '' : 'Seat ' + (pos + 1)) + '</div></div>';
+    for (var pos = 0; pos < count; pos++) {
+      if (!game) {
+        html += '<div class="seat empty" style="--c:' + SEATS[pos].color + '"><div class="seat-head">' + shape(pos) + '<span class="nm">' + SEATS[pos].label + '</span></div><div class="money"><span class="ch">' + CONFIG.startChips + '</span><span class="unit">chips</span></div><div class="move"></div></div>';
         continue;
       }
       var id = order[pos];
@@ -256,28 +258,91 @@
       if (a !== null) cls += (id === a ? ' acting' : ' dim');
       if (stealing && eligible.indexOf(id) === -1) cls += ' dim';
       var tags = [];
-      if (id === leader && game.phase !== 'order' && game.phase !== 'orderReveal') tags.push('<span class="tag lead">1st</span>');
+      if (id === leader) tags.push('<span class="tag lead">1st</span>');
       if (game.board && !p.hardTaken[game.act] && game.phase !== 'act') tags.push('<span class="tag" title="Still owes a Hard tile this act">H owed</span>');
-      if (p.loans) tags.push('<span class="tag" title="Loans come off the final score">IOU −' + p.loans + '</span>');
-      if (stealing && eligible.indexOf(id) !== -1) tags.push('<span class="tag">can bid</span>');
+      if (p.loans) tags.push('<span class="tag" title="Loans come off the final score">IOU ' + p.loans + '</span>');
       var delta = '';
-      if (showDeltas && game.turn && game.turn.deltas[id]) {
-        var d = game.turn.deltas[id];
-        delta = '<div class="delta' + (d < 0 ? ' neg' : '') + '">' + signed(d) + '</div>';
-      }
-      if (game.phase === 'finalReveal' && game.final.deltas[id] !== undefined) {
-        var fd = game.final.deltas[id];
-        delta = '<div class="delta' + (fd < 0 ? ' neg' : '') + '">' + signed(fd) + '</div>';
-      }
-      html += '<div class="' + cls + '" style="--c:' + colorOf(id) + '">' + delta + shape(p.seat) +
-        '<div class="nm">' + esc(p.name) + '</div>' +
-        '<div class="ch">' + p.chips + ' <small>chips</small></div>' +
-        '<div class="status">' + tags.join('') + '</div>' +
+      var d = null;
+      if (showDeltas && game.turn && game.turn.deltas[id]) d = game.turn.deltas[id];
+      if (game.phase === 'finalReveal' && game.final.deltas[id]) d = game.final.deltas[id];
+      if (d) delta = '<span class="delta' + (d < 0 ? ' neg' : '') + '">' + signed(d) + '</span>';
+      html += '<div class="' + cls + '" style="--c:' + colorOf(id) + '">' +
+        '<div class="seat-head">' + shape(p.seat) + '<span class="nm">' + esc(p.name) + '</span><span class="tags">' + tags.join('') + '</span></div>' +
+        '<div class="money"><span class="ch" data-count="p' + id + '">' + p.chips + '</span><span class="unit">chips</span>' + delta + '</div>' +
         '<div class="move">' + moveLine(id) + '</div>' +
-        (stealing || game.phase === 'order' ? '<span class="k keynum">' + (pos + 1) + '</span>' : '') +
+        (stealing ? '<span class="k keynum">' + (pos + 1) + '</span>' : '') +
         '</div>';
     }
-    $('rail').innerHTML = html;
+    html += tablePanel();
+    var rail = $('rail');
+    rail.style.gridTemplateColumns = 'repeat(' + count + ', minmax(0, 1fr)) minmax(0, 1.15fr)';
+    rail.innerHTML = html;
+  }
+
+  // Everything about the table rather than one player, in one place:
+  // jackpot first, then the live pot, act, turn and minimum stake.
+  function tablePanel() {
+    var jp = game ? game.jackpot : 0;
+    var facts = [];
+    if (game && game.turn && game.turn.pot > 0) facts.push('<span>Pot <b data-count="pot">' + game.turn.pot + '</b></span>');
+    if (game && game.board) {
+      facts.push('<span>Act <b>' + (game.act + 1) + '</b></span>');
+      facts.push('<span>Turn <b>' + Math.min(game.turnNumber + 1, game.turnsPerAct * 2) + '/' + game.turnsPerAct * 2 + '</b></span>');
+      facts.push('<span>Min stake <b>' + E.minStake(game) + '</b></span>');
+    } else if (game && game.final) {
+      facts.push('<span><b>Final wager</b></span>');
+    }
+    return '<div class="table' + (jp >= 10 ? ' hot' : '') + '">' +
+      '<div class="jp-label">Jackpot</div>' +
+      '<div class="jp' + (jp ? '' : ' empty') + '">' + COIN_SVG + '<span class="num" data-count="jackpot">' + jp + '</span></div>' +
+      '<div class="facts">' + (facts.length ? facts.join('') : '<span>Won by a right answer on any Hard tile</span>') + '</div>' +
+      '</div>';
+  }
+
+  // ---------- coin animation ----------
+  // After each render, compare every counter with its last value. Gains rain
+  // coins into the number, losses fling them out, and the number counts over.
+
+  var lastCounts = {};
+
+  function animateCounts() {
+    var els = document.querySelectorAll('[data-count]');
+    var seen = {};
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Array.prototype.forEach.call(els, function (el) {
+      var k = el.getAttribute('data-count');
+      var now = Number(el.textContent);
+      seen[k] = now;
+      var before = lastCounts[k];
+      if (before === undefined || before === now || reduce) return;
+      countUp(el, before, now);
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+      var host = el.parentNode;
+      var n = Math.min(8, Math.max(2, Math.ceil(Math.abs(now - before) / 3)));
+      for (var i = 0; i < n; i++) {
+        var c = document.createElement('span');
+        c.className = 'fly ' + (now > before ? 'in' : 'out');
+        c.innerHTML = COIN_SVG;
+        c.style.setProperty('--x', (el.offsetLeft + Math.random() * Math.max(el.offsetWidth - 10, 10)) + 'px');
+        c.style.setProperty('--d', (i * 0.06) + 's');
+        host.appendChild(c);
+        setTimeout(function (node) { return function () { if (node.parentNode) node.parentNode.removeChild(node); }; }(c), 1400);
+      }
+    });
+    lastCounts = seen;
+  }
+
+  function countUp(el, from, to) {
+    var start = null;
+    var dur = 600;
+    function step(ts) {
+      if (start === null) start = ts;
+      var t = Math.min(1, (ts - start) / dur);
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    }
+    el.textContent = from;
+    requestAnimationFrame(step);
   }
 
   function moveLine(id) {
@@ -326,12 +391,12 @@
     answer: [['A–D', 'Lock answer']],
     press: [['X', 'Press'], ['Space', 'Hold']],
     reveal: [['Space', 'Continue']],
-    steal: [['1–4', 'Bidder'], ['Digits', 'Amount'], ['Enter', 'Bid / Sold'], ['N', 'No bids']],
+    steal: [['← →', 'Bid amount'], ['1–4', 'That seat bids'], ['Enter', 'Sold'], ['N', 'No bids']],
     stealAnswer: [['A–D', 'Lock answer']],
     stealReveal: [['Space', 'Continue']],
     settle: [['Space', 'Continue']],
     finalIntro: [['Space', 'Continue']],
-    finalWager: [['Digits', 'Wager'], ['Enter', 'Confirm']],
+    finalWager: [['← →', '±1'], ['↑ ↓', '±5'], ['Enter', 'Lock wager']],
     finalAnswer: [['A–D', 'Lock answer']],
     finalReveal: [['Space', 'Results']],
     results: [['Enter', 'Play again'], ['N', 'New players']]
@@ -469,13 +534,13 @@
       if (ui.stake === null) ui.stake = r.min;
       var odds = CONFIG.odds[game.turn.tier];
       return questionCard() + optionsGrid({}) +
-        '<div class="row" style="gap:2.5rem">' +
-        '<div class="col"><div class="label">Stake (' + r.min + ' to ' + r.max + ')</div>' +
-        '<div class="dial"><button class="btn step" data-act="stake-" aria-label="Lower stake">−</button><div class="hero">' + ui.stake + '</div><button class="btn step" data-act="stake+" aria-label="Raise stake">+</button></div>' +
-        '<div class="pays"><span>Right <b>+' + odds * ui.stake + '</b></span><span>Wrong <b>−' + ui.stake + '</b></span></div></div>' +
+        '<div class="panel"><div class="panel-title">Stake ' + r.min + ' to ' + r.max + '</div>' +
+        '<div class="panel-row">' +
+        stepper('stake', ui.stake, 'stake') +
+        '<div class="pays"><span>Right <b>+' + odds * ui.stake + '</b></span><span>Wrong <b>−' + ui.stake + '</b></span></div>' +
         '<button class="btn primary big" data-act="claim">' + key('Enter') + ' Claim it</button>' +
         '<button class="btn" data-act="fold">' + key('F') + ' Fold (costs ' + E.minStake(game) + ')</button>' +
-        '</div>';
+        '</div></div>';
     },
 
     bet: function () {
@@ -489,16 +554,17 @@
       if (ui.move === 'back') pays = '<span>If right <b>+' + odds * amt + '</b></span><span>If wrong <b>−' + amt + '</b></span>';
       if (ui.move === 'doubt') pays = '<span>If wrong <b>+' + amt + '</b></span><span>If right <b>−' + odds * amt + '</b></span>';
       return questionCard(true) + optionsGrid({}) +
-        '<div class="panel wide">' +
-        '<div class="label">' + nameOf(id) + ' bets on ' + nameOf(t.answerer) + ', who staked ' + t.stake + '</div>' +
-        '<div class="bet-moves">' +
+        '<div class="panel">' +
+        '<div class="panel-title">' + nameOf(id) + ' bets on ' + nameOf(t.answerer) + ', who staked ' + t.stake + '</div>' +
+        '<div class="panel-row">' +
         '<button class="btn' + (ui.move === 'back' ? ' on' : '') + '" data-act="move" data-m="back"' + (lim.back < 1 ? ' disabled' : '') + '>' + key('B') + ' ▲ Back</button>' +
         '<button class="btn' + (ui.move === 'doubt' ? ' on' : '') + '" data-act="move" data-m="doubt"' + (lim.doubt < 1 ? ' disabled' : '') + '>' + key('D') + ' ▼ Doubt</button>' +
         '<button class="btn" data-act="move" data-m="pass">' + key('P') + ' – Pass</button></div>' +
-        (ui.move ? '<div class="dial"><button class="btn step" data-act="amt-" aria-label="Lower">−</button><div class="hero">' + amt + '</div><button class="btn step" data-act="amt+" aria-label="Raise">+</button>' +
-          '<button class="btn primary" data-act="bet">' + key('Enter') + ' Confirm</button></div><div class="pays" style="flex-basis:100%;justify-content:center">' + pays + '</div>'
+        '<div class="panel-row">' +
+        (ui.move ? stepper('amt', amt, 'amount') + '<div class="pays">' + pays + '</div>' +
+          '<button class="btn primary" data-act="bet">' + key('Enter') + ' Confirm</button>'
           : '<div class="label">Back up to ' + lim.back + ', Doubt up to ' + lim.doubt + (lim.doubt < t.stake ? ' (Doubts are capped so you can always pay the odds)' : '') + '</div>') +
-        '</div>';
+        '</div></div>';
     },
 
     answer: function () {
@@ -534,21 +600,23 @@
       var opener = E.stealOpener(game);
       var order = railOrder();
       var top = t.steal.top;
+      var bid = stealBid();
       var bidders = el.map(function (id) {
-        return '<button class="bidder' + (ui.bidder === id ? ' sel' : '') + '" data-act="bidder" data-p="' + id + '">' + key(order.indexOf(id) + 1) + shape(P(id).seat, '1.6rem') + nameOf(id) + '</button>';
+        var ok = P(id).chips >= bid;
+        return '<button class="btn bidder" data-act="bidder" data-p="' + id + '"' + (ok ? '' : ' disabled title="Not enough chips"') + '>' +
+          key(order.indexOf(id) + 1) + shape(P(id).seat) + nameOf(id) + ' bids ' + bid + '</button>';
       }).join('');
-      var floor = top ? top.amount + 1 : 1;
       return questionCard(true) + optionsGrid({}) +
         '<div class="auction">' +
-        '<div class="bidcard"><div class="label">Pot</div><div class="hero">' + t.pot + '</div></div>' +
-        '<div class="bidcard' + (top ? ' hot' : '') + '" style="' + (top ? 'border-color:' + colorOf(top.player) : '') + '"><div class="label">Top bid</div>' +
-        (top ? '<div class="hero">' + top.amount + '</div><div class="row">' + shape(P(top.player).seat, '1.6rem') + '<b style="font-size:1.4rem">' + nameOf(top.player) + '</b></div>' : '<div class="hero" style="color:var(--spent)">—</div><div class="label">' + (opener !== null ? nameOf(opener) + ' (fewest chips) bids first' : '') + '</div>') +
+        '<div class="stat"><div class="panel-title">Pot</div><div class="hero">' + t.pot + '</div><div class="label">goes to a right steal</div></div>' +
+        '<div class="stat top"' + (top ? ' style="border-color:' + colorOf(top.player) + '"' : '') + '><div class="panel-title">Top bid</div>' +
+        (top ? '<div class="hero">' + top.amount + '</div><div class="who">' + shape(P(top.player).seat) + nameOf(top.player) + '</div>'
+             : '<div class="hero" style="color:var(--spent)">—</div><div class="label">' + (opener !== null ? nameOf(opener) + ' (fewest chips) opens' : '') + '</div>') +
         '</div>' +
-        '<div class="panel"><div class="bidders">' + bidders + '</div>' +
-        '<div class="row"><div class="buffer">' + (ui.buffer || '&nbsp;') + '</div>' +
-        '<button class="btn primary" data-act="bid"' + (ui.bidder === null ? ' disabled' : '') + '>' + key('Enter') + ' Bid</button></div>' +
-        '<div class="label">' + (ui.bidder === null ? 'Pick who is bidding' : nameOf(ui.bidder) + ' bids at least ' + floor) + '</div>' +
-        '<div class="row">' + (top ? '<button class="btn" data-act="sold">' + key('Enter') + ' Sold to ' + nameOf(top.player) + '</button>' : '<button class="btn" data-act="nobids">' + key('N') + ' No bids</button>') + '</div>' +
+        '<div class="panel"><div class="panel-title">Next bid</div>' +
+        stepper('bid', bid, 'bid') +
+        '<div class="bidders">' + bidders + '</div>' +
+        '<div class="panel-row">' + (top ? '<button class="btn primary" data-act="sold">' + key('Enter') + ' Sold to ' + nameOf(top.player) + ' for ' + top.amount + '</button>' : '<button class="btn" data-act="nobids">' + key('N') + ' No bids</button>') + '</div>' +
         '</div></div>';
     },
 
@@ -580,10 +648,16 @@
     finalWager: function () {
       var f = game.final;
       var id = f.order[f.idx];
-      return '<div class="label">' + nameOf(id) + ' has ' + P(id).chips + (P(id).chips === 1 ? ' chip' : ' chips') + '</div>' +
-        '<div class="row"><div class="buffer" style="font-size:6rem;min-width:12rem">' + (ui.buffer || '&nbsp;') + '</div></div>' +
-        '<div class="row"><button class="btn primary big" data-act="wager">' + key('Enter') + ' Wager</button>' +
-        '<button class="btn" data-act="wager-all">All in (' + P(id).chips + ')</button></div>' + standingsList();
+      var max = P(id).chips;
+      if (ui.wager === null) ui.wager = 0;
+      return '<div class="panel"><div class="panel-title">' + nameOf(id) + ' wagers, from ' + max + (max === 1 ? ' chip' : ' chips') + '</div>' +
+        stepper('wager', ui.wager, 'wager') +
+        '<div class="panel-row">' +
+        '<button class="btn" data-act="wager-set" data-v="0">None</button>' +
+        '<button class="btn" data-act="wager-set" data-v="' + Math.floor(max / 2) + '">Half (' + Math.floor(max / 2) + ')</button>' +
+        '<button class="btn" data-act="wager-set" data-v="' + max + '">All in (' + max + ')</button>' +
+        '<button class="btn primary big" data-act="wager">' + key('Enter') + ' Lock wager</button>' +
+        '</div></div>' + standingsList();
     },
 
     finalAnswer: function () {
@@ -640,6 +714,22 @@
     }).join('') + '</div>';
   }
 
+  // A number with − and + buttons. `name` picks the click actions (name- and name+).
+  function stepper(name, value, label) {
+    return '<div class="stepper"><button class="btn step" data-act="' + name + '-" aria-label="Lower ' + label + '">−</button>' +
+      '<div class="value">' + value + '</div>' +
+      '<button class="btn step" data-act="' + name + '+" aria-label="Raise ' + label + '">+</button></div>';
+  }
+
+  // The next bid offered in the steal: one more than the top bid unless the
+  // driver has stepped it higher.
+  function stealBid() {
+    var top = game.turn.steal.top;
+    var floor = top ? top.amount + 1 : 1;
+    if (ui.bid === null || ui.bid < floor) ui.bid = floor;
+    return ui.bid;
+  }
+
   function continueBtn() {
     return '<button class="btn primary" data-act="continue">' + key('Space') + ' Continue</button>';
   }
@@ -649,6 +739,7 @@
     renderStage();
     renderRail();
     renderKeys();
+    animateCounts();
   }
 
   // ---------- actions shared by keys and clicks ----------
@@ -703,24 +794,23 @@
     dispatch({ type: 'bet', move: ui.move, amount: ui.amount });
   }
 
-  function stealEnter() {
-    if (ui.buffer && ui.bidder !== null) {
-      var amt = parseInt(ui.buffer, 10);
-      var who = ui.bidder;
-      ui.buffer = '';
-      ui.bidder = null;
-      dispatch({ type: 'bid', player: who, amount: amt });
-      return;
-    }
-    if (ui.buffer && ui.bidder === null) { toast('Pick who is bidding (1–4).'); return; }
-    if (game.turn.steal.top) dispatch({ type: 'sold' });
-    else toast('No bids yet. Type a bid, or N for no bids.');
+  function setBid(v) {
+    var top = game.turn.steal.top;
+    var floor = top ? top.amount + 1 : 1;
+    ui.bid = Math.max(floor, v);
+    render();
   }
 
-  function pickBidder(id) {
+  function placeBid(id) {
     if (E.stealEligible(game).indexOf(id) === -1) { toast(P(id).name + ' can’t bid in this steal.'); return; }
-    ui.bidder = id;
-    render();
+    var amount = stealBid();
+    ui.bid = null;
+    dispatch({ type: 'bid', player: id, amount: amount });
+  }
+
+  function sell() {
+    if (game.turn.steal.top) dispatch({ type: 'sold' });
+    else toast('No bids yet. Press a bidder’s number, or N for no bids.');
   }
 
   function optionPicked(i) {
@@ -730,10 +820,16 @@
     else if (ph === 'finalAnswer') dispatch({ type: 'finalAnswer', option: i });
   }
 
-  function wager(amount) {
-    if (isNaN(amount)) { toast('Type a wager (0 is fine).'); return; }
-    ui.buffer = '';
-    dispatch({ type: 'wager', amount: amount });
+  function setWager(v) {
+    var id = game.final.order[game.final.idx];
+    ui.wager = Math.max(0, Math.min(P(id).chips, v));
+    render();
+  }
+
+  function lockWager() {
+    var v = ui.wager || 0;
+    ui.wager = null;
+    dispatch({ type: 'wager', amount: v });
   }
 
   // ---------- rules sheet ----------
@@ -844,19 +940,19 @@
         else handled = false;
         break;
       case 'steal':
-        if (d !== null && ui.bidder === null) {
-          var order = railOrder();
-          if (d >= 1 && d - 1 < order.length) pickBidder(order[d - 1]);
-        } else if (d !== null && ui.bidder !== null) { ui.buffer = (ui.buffer + d).replace(/^0+/, '').slice(0, 3); render(); }
-        else if (k === 'Backspace') { ui.buffer = ui.buffer.slice(0, -1); render(); }
-        else if (k === 'Enter') stealEnter();
+        if (k === 'ArrowRight' || k === 'ArrowUp' || k === '+' || k === '=') setBid(stealBid() + 1);
+        else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === '-') setBid(stealBid() - 1);
+        else if (d !== null && d >= 1 && d <= railOrder().length) placeBid(railOrder()[d - 1]);
+        else if (k === 'Enter') sell();
         else if (lower === 'n') { if (game.turn.steal.top) toast('There is a bid up. Enter sells it.'); else dispatch({ type: 'noBids' }); }
         else handled = false;
         break;
       case 'finalWager':
-        if (d !== null) { ui.buffer = (ui.buffer + d).replace(/^0+(?=\d)/, '').slice(0, 4); render(); }
-        else if (k === 'Backspace') { ui.buffer = ui.buffer.slice(0, -1); render(); }
-        else if (k === 'Enter') wager(parseInt(ui.buffer, 10));
+        if (k === 'ArrowRight') setWager((ui.wager || 0) + 1);
+        else if (k === 'ArrowLeft') setWager((ui.wager || 0) - 1);
+        else if (k === 'ArrowUp') setWager((ui.wager || 0) + 5);
+        else if (k === 'ArrowDown') setWager((ui.wager || 0) - 5);
+        else if (k === 'Enter') lockWager();
         else handled = false;
         break;
       case 'results':
@@ -869,15 +965,6 @@
     }
     if (handled) e.preventDefault();
   });
-
-  // Steal digits: with no bidder picked, a digit picks the bidder (rail
-  // position); after that, digits type the amount. Backspace on an empty
-  // amount clears the bidder so a different one can be picked.
-  document.addEventListener('keydown', function (e) {
-    if (!game || game.phase !== 'steal' || e.key !== 'Backspace' || ui.buffer !== '') return;
-    ui.bidder = null;
-    render();
-  }, true);
 
   document.addEventListener('input', function (e) {
     var g = e.target.getAttribute && e.target.getAttribute('data-guess');
@@ -909,12 +996,15 @@
       case 'option': optionPicked(Number(el.getAttribute('data-i'))); break;
       case 'press': dispatch({ type: 'press', press: true }); break;
       case 'hold': dispatch({ type: 'press', press: false }); break;
-      case 'bidder': pickBidder(Number(el.getAttribute('data-p'))); break;
-      case 'bid': stealEnter(); break;
-      case 'sold': dispatch({ type: 'sold' }); break;
+      case 'bidder': placeBid(Number(el.getAttribute('data-p'))); break;
+      case 'bid-': setBid(stealBid() - 1); break;
+      case 'bid+': setBid(stealBid() + 1); break;
+      case 'sold': sell(); break;
       case 'nobids': dispatch({ type: 'noBids' }); break;
-      case 'wager': wager(parseInt(ui.buffer, 10)); break;
-      case 'wager-all': wager(P(game.final.order[game.final.idx]).chips); break;
+      case 'wager': lockWager(); break;
+      case 'wager-': setWager((ui.wager || 0) - 1); break;
+      case 'wager+': setWager((ui.wager || 0) + 1); break;
+      case 'wager-set': setWager(Number(el.getAttribute('data-v'))); break;
       case 'again': dispatch({ type: 'playAgain' }); break;
       case 'newplayers': newPlayers(); break;
       case 'newplayers-confirm': $('overlay').hidden = true; newPlayers(); break;
