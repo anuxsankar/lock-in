@@ -608,13 +608,15 @@
       }).join('');
       return questionCard(true) + optionsGrid({}) +
         '<div class="auction">' +
-        '<div class="stat"><div class="panel-title">Pot</div><div class="hero">' + t.pot + '</div><div class="label">goes to a right steal</div></div>' +
+        '<div class="stat"><div class="panel-title">Pot</div><div class="hero">' + t.pot + '</div></div>' +
         '<div class="stat top"' + (top ? ' style="border-color:' + colorOf(top.player) + '"' : '') + '><div class="panel-title">Top bid</div>' +
         (top ? '<div class="hero">' + top.amount + '</div><div class="who">' + shape(P(top.player).seat) + nameOf(top.player) + '</div>'
              : '<div class="hero" style="color:var(--spent)">—</div><div class="label">' + (opener !== null ? nameOf(opener) + ' (fewest chips) opens' : '') + '</div>') +
         '</div>' +
         '<div class="panel"><div class="panel-title">Next bid</div>' +
         stepper('bid', bid, 'bid') +
+        '<div class="pays"><span>Right <b>' + signed(t.pot - bid) + '</b> (wins ' + t.pot + ', pays ' + bid + ')</span><span>Wrong <b>\u2212' + bid + '</b></span></div>' +
+        (bid >= t.pot ? '<div class="label">A bid of ' + bid + ' can\u2019t make money on a pot of ' + t.pot + '.</div>' : '') +
         '<div class="bidders">' + bidders + '</div>' +
         '<div class="panel-row">' + (top ? '<button class="btn primary" data-act="sold">' + key('Enter') + ' Sold to ' + nameOf(top.player) + ' for ' + top.amount + '</button>' : '<button class="btn" data-act="nobids">' + key('N') + ' No bids</button>') + '</div>' +
         '</div></div>';

@@ -313,3 +313,20 @@ body[data-mode="final"], body[data-mode="results"] { --room: #100E0A; }
 .option.locked, .option.right { color: #0B0B10; }
 .option.locked .letter, .option.right .letter { color: #0B0B10; }
 .panel-title, .jp-label { letter-spacing: .14em; font-size: .72rem; }
+
+/* ---------- v0.3: de-slop pass. Solid surfaces, no glass, glow or gradient,
+   sentence-case labels, square-ish corners. ---------- */
+:root { --surface: #17171C; --surface-2: #222229; --line: #2C2C34; }
+body { background: var(--room); }
+.seat, .table, .panel, .stat, .option, .tile, .rankrow, .name-field, .award, .chip-tag { backdrop-filter: none; }
+.seat, .table, .panel, .stat { border-radius: .5rem; }
+.option, .tile, .btn, .rankrow, .name-field, .chip-tag { border-radius: .4rem; }
+.stepper .step { border-radius: .4rem; }
+.banner-text .who { border-radius: .25rem; }
+.seat.acting { box-shadow: none; border-color: var(--c); }
+.table.hot { box-shadow: none; border-color: var(--gold); }
+.panel-title, .jp-label, .award b { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+.option.right { animation: none; }
+.fly { width: .9rem; height: .9rem; }
+.table .jp-label { text-transform: none; letter-spacing: 0; font-size: .85rem; }
+.panel, .stat { padding: .7rem 1.1rem; gap: .5rem; }

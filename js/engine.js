@@ -628,7 +628,9 @@
             wp.stealsWon++; wp.rights++;
             t.steal.result = 'right';
             t.correct = qq.answer;
-            log(state, wp.name + ' steals the pot of ' + pot + '.');
+            var paid = t.steal.top ? t.steal.top.amount : 0;
+            var net = pot - paid;
+            log(state, wp.name + ' paid ' + paid + ' to steal and wins the pot of ' + pot + ': ' + (net >= 0 ? 'up ' + net : 'down ' + -net) + ' overall.');
             if (t.tier === 'hard' && state.jackpot > 0) {
               log(state, wp.name + ' wins the jackpot of ' + state.jackpot + '!');
               wp.chips += state.jackpot;
