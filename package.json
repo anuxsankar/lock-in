@@ -1,0 +1,10 @@
+{
+  "name": "lock-in",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A betting trivia party game for one shared screen.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build:questions": "node scripts/build-questions.mjs"
+  }
+}
