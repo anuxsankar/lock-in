@@ -1,6 +1,6 @@
 # Lock-In: Are We Home Yet?
 
-A betting trivia party game for 2 to 4 players around one laptop or big screen. You're trapped inside a forgotten 1930s cartoon, *Are We Home Yet?*, hosted by Mr. Pickles. The only way out is a show good enough for the finale to air, so you claim you know answers, bluff, and bet on each other.
+A betting trivia party game for 2 to 4 players around one laptop or big screen. You're trapped inside a forgotten cartoon, *Are We Home Yet?*, hosted by Mr. Pickles. The only way out is a show good enough for the finale to air, so you claim you know answers, bluff, and bet on each other.
 
 One person drives the keyboard for the whole table. Everything is out in the open: nobody types in secret, and spectators shout along.
 
@@ -23,7 +23,7 @@ Each stop is 4 claim turns and one **show round** (a group emoji rebus). Between
 2. **Claim or fold.** Bet 5, 10, Half or All in that you know it, without saying it. Fold costs 5.
 3. **Back, Doubt or Pass.** Everyone else, in turn. Back wins with the claimer at the tile's rate; Doubt wins your amount if they're wrong and pays the rate if they're right.
 4. **Answer.** Said out loud; the driver locks A to D.
-5. **Press or hold.** Press doubles the claim and every Doubt. Backs never change.
+5. **Double down or hold.** Doubling down doubles the claim and every Doubt. Backs never change.
 6. **Reveal.** Marbles roll out of the jar to the winners.
 
 ### Gold Stars and ghosts

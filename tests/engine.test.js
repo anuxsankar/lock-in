@@ -152,7 +152,7 @@ test('Gold Stars come from drama: Triple, big claim, Doubts, Press, caught bluff
   const s = worked({ right: false, press: true });
   // triple 1 + claim 1 + doubt 1 + press 2 + caught bluff 2
   assert.equal(s.stars, 7);
-  assert.deepEqual(s.starLog.map((x) => x.why), ['triple', 'claim', 'doubt', 'press', 'caught bluff']);
+  assert.deepEqual(s.starLog.map((x) => x.why), ['triple', 'claim', 'doubt', 'double down', 'caught bluff']);
 });
 
 test('Half with an odd stack still counts as a big claim; ghost Doubts earn no star', () => {

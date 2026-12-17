@@ -9,10 +9,10 @@ Every number below is in `CONFIG` at the top of `js/engine.js`, so a playtest ca
 | Episode length | 3 stops × 4 claim turns, shared by the living players, plus one show round per stop. |
 | Claim presets | 5, 10, Half, All in. Back and Doubt use 5, 10, Half, Max. |
 | Doubt cap | Up to the claim, and no more than you could pay at the tile's rate (your marbles ÷ 1, 2 or 3). |
-| Press | Only offered when the claimer could cover the doubled loss. All in can't be pressed. |
-| Pressed Doubts | A Doubter who can't cover a pressed loss pays what they have, and goes to 0 (a ghost). The Press button warns that Doubts double. |
+| Double down | Only offered when the claimer could cover the doubled loss. All in can't double down. |
+| Doubled Doubts | A Doubter who can't cover a doubled loss pays what they have, and goes to 0 (a ghost). The Double down button warns that Doubts double. |
 | Who's paid first | When a claim is wrong, Doubters are paid before the stake goes to the bank. |
-| Gold Stars | claim +1, big claim (half or more) +1, All in +2, Triple +1, each living player's Doubt +1 (free ghost Doubts don't count), Press +2, caught bluff +2, right despite Doubts +1, haunt +1, show round solved +3, fold −1. |
+| Gold Stars | claim +1, big claim (half or more) +1, All in +2, Triple +1, each living player's Doubt +1 (free ghost Doubts don't count), Double down +2, caught bluff +2, right despite Doubts +1, haunt +1, show round solved +3, fold −1. |
 | Ratings to air the finale | 30. |
 | Revive cost | 40, minus 10 per right ghost call; split evenly among the living, rounded up. Everyone must have more than their share. A revived player comes back with at least 20. |
 | Checkpoint order | Fewest marbles becomes a ghost first; then the group decides on ghosts from *before* this checkpoint (a new ghost sits out the next stop). Ties are a seeded coin flip, shown on screen. |
@@ -31,5 +31,5 @@ Group steal after a wrong answer, artefacts and the escape lock, other show roun
 - **Speak in outcomes:** tiles say what they pay; once a bet is in, the question tag says "Triple: win 30"; every bet button says what it wins and loses.
 - **Players** are colour plus shape (Tomato circle, Sky triangle, Pickle square, Plum diamond). Ghosts are the same shape, dashed and hollow. Right and wrong use ✓ and ✗ plus the word, never colour alone.
 - **The jar** shows the marbles on the table in each player's colour. Bets roll in; payouts spill out to the winners. This is the one piece of motion that plays by itself; reduced motion turns it off.
-- **Type:** Rammetto One for calls and numbers, Bricolage Grotesque for reading (both open licence, shipped in `fonts/`).
-- **Look:** a mustard stage, cel cards with one ink outline and a hard offset shadow, and a sunburst only on story beats.
+- **Type:** Jersey 10 (pixel display) for calls and numbers, Nunito for reading (both open licence, shipped in `fonts/`).
+- **Look (v1.1):** bright sky and meadow, inspired by the colour and charm of classic adventure cartoons but all original art. Pixel landscape on the title and story screens, an illustrated trail map, white cards with one navy outline. Opens on a press-any-key title screen.

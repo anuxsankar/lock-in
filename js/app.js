@@ -18,7 +18,7 @@
 
   var game = null;
   var past = [];
-  var ui = { amt: 1, armed: null, error: '' };
+  var ui = { amt: 1, armed: null, error: '', splash: true };
   var shown = {}; // marble counts currently drawn on each seat, for count-up
 
   // ---------- small helpers ----------
@@ -193,7 +193,7 @@
       case 'press': {
         var hold = E.outcome(g, 'claim', t.stake);
         var dt = E.doubtTotal(g);
-        out.push({ k: 'P', label: 'Press', sub: 'win ' + (hold.win * 2) + ', lose ' + (hold.lose * 2) + (dt ? '. Doubts double too' : ''), cls: 'big wide',
+        out.push({ k: 'D', label: 'Double down', sub: 'win ' + (hold.win * 2) + ', lose ' + (hold.lose * 2) + (dt ? '. Doubts double too' : ''), cls: 'big wide',
           run: function () { dispatch({ type: 'press', press: true }); } });
         out.push({ k: 'H', label: 'Hold', sub: 'win ' + hold.win + ', lose ' + hold.lose, cls: 'big wide',
           run: function () { dispatch({ type: 'press', press: false }); } });
@@ -263,7 +263,7 @@
   function bannerParts() {
     var g = game, t = g.turn;
     switch (g.phase) {
-      case 'title': return { what: 'Lights, camera…', rule: 'Press Enter to start. K skips the story.' };
+      case 'title': return { what: 'Lights, camera…', rule: 'Start the show when you’re ready. K skips the story.' };
       case 'host': return { what: 'Mr. Pickles has a word', rule: 'Short and skippable.' };
       case 'map': return { what: 'Captain Scroll has the route', rule: 'Three stops, then home.' };
       case 'place': return { what: 'Stop ' + (g.set + 1) + ': ' + g.places[g.set], rule: 'Fewest marbles at the end of a stop becomes a ghost.' };
@@ -276,10 +276,10 @@
           rule: 'Talk all you like. Nobody names an option.' };
       }
       case 'answer': return { who: t.answerer, what: 'Say your answer out loud', rule: 'Driver: lock it in with A, B, C or D.' };
-      case 'press': return { who: t.answerer, what: 'Press or hold?', rule: 'Press doubles your bet and every Doubt. Backs stay the same.' };
+      case 'press': return { who: t.answerer, what: 'Double down or hold?', rule: 'Doubling down doubles your bet and every Doubt. Backs stay the same.' };
       case 'reveal':
-        if (t.folded) return { what: P(t.answerer).name + ' folds', rule: 'Press Enter for the next turn.' };
-        return { what: t.right ? 'Right! ' + P(t.answerer).name + ' knew it' : 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Press Enter for the next turn.' };
+        if (t.folded) return { what: P(t.answerer).name + ' folds', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        return { what: t.right ? 'Right! ' + P(t.answerer).name + ' knew it' : 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Marbles are paid. Next turn when you’re ready.' };
       case 'show': return { what: 'Show round: everyone shout it out', rule: 'Spectators too. The first answer the group agrees on counts.' };
       case 'checkpoint': return { what: 'Checkpoint: ' + g.places[g.set] + ' done', rule: 'Fewest marbles turns into a ghost.' };
       case 'revive': {
@@ -319,7 +319,7 @@
       '<div class="stars">' + Art.star(28) + '<span><b>' + g.stars + '</b> ' + (g.stars >= g.starsTarget ? 'Gold Stars: enough to air the finale' : 'of ' + g.starsTarget + ' Gold Stars to air the finale') + '</span></div>' +
       '<div class="stars-bar" role="meter" aria-valuemin="0" aria-valuemax="' + g.starsTarget + '" aria-valuenow="' + g.stars + '" aria-label="Gold Stars"><i style="width:' + pct + '%"></i></div>' +
       '<div class="stars-gain">' + esc(gain) + '</div>' +
-      Art.route(g.places, g.home, routeAt(), false) +
+      Art.route(g.places, g.home, routeAt()) +
       '</div>';
   }
 
@@ -338,7 +338,7 @@
     if (id === t.answerer) {
       if (g.phase === 'board') return 'picking a tile';
       if (t.folded) return 'folded';
-      if (t.stake) return 'claims ' + t.stake + (t.pressed ? ', pressed' : '');
+      if (t.stake) return 'claims ' + t.stake + (t.pressed ? ', doubled down' : '');
       return 'deciding';
     }
     var b = t.bets[id];
@@ -360,24 +360,43 @@
     return null;
   }
 
+  // What a player has in hand right now: stakes already rolled into the jar leave the seat.
+  function inHand(id) {
+    var held = P(id).marbles;
+    stakes().forEach(function (st) { if (st.id === id) held -= st.amount; });
+    return Math.max(0, held);
+  }
+
+  // One marble icon per 10, up to 20; marbles on the table show as empty outlines.
+  function bag(id) {
+    var p = P(id), col = seatOf(id).color;
+    var have = Math.ceil(inHand(id) / 10), out = Math.ceil((p.marbles - inHand(id)) / 10);
+    var total = Math.min(20, have + out);
+    have = Math.min(have, total);
+    var html = '';
+    for (var i = 0; i < total; i++) html += i < have ? Art.marble(col) : '<i class="mb out"></i>';
+    return html;
+  }
+
   function renderSeats() {
     var el = $('seats');
     if (!game) { el.innerHTML = ''; return; }
     var g = game, acting = actingId();
     el.style.setProperty('--n', g.order.length);
     el.innerHTML = g.order.map(function (id) {
-      var p = P(id), s = seatOf(id);
+      var p = P(id), s = seatOf(id), held = inHand(id);
       var gain = g.phase === 'reveal' && g.turn && g.turn.deltas[id] ? '<span class="gain">' + signed(g.turn.deltas[id]) + '</span>' : '';
       var tag = p.ghost ? '<div class="tagline">Ghost: revive costs ' + E.reviveCost(g, id) + '</div>' : '<div class="move">' + esc(moveLine(id)) + '</div>';
       return '<div class="seat' + (id === acting ? ' acting' : '') + (p.ghost ? ' ghost' : '') + '" data-seat="' + id + '" style="--seat:' + s.color + '">' +
         shapeOf(id, 40, p.ghost) +
         '<div><div class="nm">' + name(id) + '</div>' + tag + '</div>' +
-        '<div class="count" data-count="' + id + '">' + (shown[id] !== undefined ? shown[id] : p.marbles) + '<small>marbles</small></div>' + gain +
+        '<div class="count" data-count="' + id + '" aria-label="' + held + ' marbles">' + (shown[id] !== undefined ? shown[id] : held) + '</div>' +
+        '<div class="bag" aria-hidden="true">' + bag(id) + '</div>' + gain +
         '</div>';
     }).join('');
     g.order.forEach(function (id) {
-      var from = shown[id] !== undefined ? shown[id] : P(id).marbles;
-      countTo(id, from, P(id).marbles);
+      var from = shown[id] !== undefined ? shown[id] : inHand(id);
+      countTo(id, from, inHand(id));
     });
   }
 
@@ -582,8 +601,8 @@
   function stagePress() {
     var t = game.turn;
     var dt = E.doubtTotal(game);
-    var note = dt ? '<p class="ghost-note">Pressing also doubles the ' + dt + ' doubted against ' + name(t.answerer) + '.</p>' : '';
-    return questionBlock({ small: true }) + decidePanel(name(t.answerer) + ' locked ' + letter(t.option) + '. Press your luck?', controls(), note);
+    var note = dt ? '<p class="ghost-note">Doubling down also doubles the ' + dt + ' doubted against ' + name(t.answerer) + '.</p>' : '';
+    return questionBlock({ small: true }) + decidePanel(name(t.answerer) + ' locked ' + letter(t.option) + '. Double down?', controls(), note);
   }
 
   function ledger(t) {
@@ -602,17 +621,18 @@
     var a = name(t.answerer);
     var head;
     if (t.folded) {
-      head = '<div class="verdict wrong pop"><div class="mark">–</div><div><h1>' + a + ' folds.</h1><p>' + esc(q.question) + ' The answer was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</p></div></div>';
+      head = '<div class="verdict wrong pop"><div class="mark">–</div><div><h1>' + a + ' folds.</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b></p></div></div>';
     } else if (t.right) {
-      head = '<div class="verdict right pop"><div class="mark">✓</div><div><h1>Right!</h1><p>' + esc(q.question) + ' ' + a + ' said ' + letter(t.option) + ': ' + esc(q.options[q.answer]) + '.</p></div></div>';
+      head = '<div class="verdict right pop"><div class="mark">✓</div><div><h1>Right!</h1><p>' + esc(q.question) + '</p><p><b>' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' knew it.</p></div></div>';
     } else {
-      head = '<div class="verdict wrong pop"><div class="mark">✗</div><div><h1>Wrong!</h1><p>' + esc(q.question) + ' ' + a + ' said ' + letter(t.option) + '. It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</p></div></div>';
+      head = '<div class="verdict wrong pop"><div class="mark">✗</div><div><h1>Wrong!</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' said ' + letter(t.option) + '.</p></div></div>';
     }
     var ghostsNow = (t.newGhosts || []).map(function (id) {
       return '<div class="speech pop"><span class="by">Mr. Pickles</span>' + name(id) + ' is out of marbles. ' + name(id) + ' stays with us… for now.</div>';
     }).join('');
     var fact = q.note ? '<p class="quiet">' + esc(q.note) + '</p>' : '';
-    return '<section class="card decide">' + head + fact + ledger(t) + '</section>' + ghostsNow;
+    return '<section class="card decide">' + head + fact + ledger(t) + '</section>' + ghostsNow +
+      '<div class="row">' + buttons(controls()) + '</div>';
   }
 
   function stagePuzzle(qid, revealed, result, prompt) {
@@ -653,8 +673,8 @@
     var line = last ? 'Last stop before ' + esc(g.home) + '. Get the ratings up to ' + g.starsTarget + ' Gold Stars or the finale won’t air.' :
       C.turnsPerSet + ' claims and one show round. Fewest marbles at the end becomes a ghost.';
     return '<section class="beat"><div class="beat-inner place-card">' +
-      '<div class="stopno">Stop ' + (g.set + 1) + ' of ' + C.sets + '</div><h1 class="pop">' + esc(g.places[g.set]) + '</h1><p>' + line + '</p>' +
-      Art.route(g.places, g.home, g.set, true) +
+      '<h1 class="pop">' + esc(g.places[g.set]) + '</h1><p class="note">Stop ' + (g.set + 1) + ' of ' + C.sets + '. ' + line + '</p>' +
+      '<div class="map-wrap">' + Art.map(g.places, g.home, g.set) + '</div>' +
       '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
   }
 
@@ -663,11 +683,11 @@
     if (cp.last !== null) {
       var low = P(cp.last).marbles;
       line = name(cp.last) + ' has the fewest marbles, ' + low + '. ' + name(cp.last) + ' stays with us… for now.';
-      if (cp.tied) extra = '<p class="quiet">' + cp.tied.map(name).join(' and ') + ' tied, so a coin flip chose.</p>';
+      if (cp.tied) extra = '<p class="note">' + cp.tied.map(name).join(' and ') + ' tied, so a coin flip chose.</p>';
     } else {
       line = 'Only one of you is still alive, so nobody new turns into a ghost.';
     }
-    if (cp.waiting.length) extra += '<p style="font-size:var(--t-1)">Next: the group decides whether to bring back ' + cp.waiting.map(name).join(' and ') + '.</p>';
+    if (cp.waiting.length) extra += '<p class="note">Next: the group decides whether to bring back ' + cp.waiting.map(name).join(' and ') + '.</p>';
     return beat(Art.pickles('sly'), 'Mr. Pickles', line, extra);
   }
 
@@ -692,7 +712,7 @@
     var line = aired ?
       g.stars + ' Gold Stars! Roll the finale! ' + (alive.length ? alive.map(name).join(', ') + ' ride home to ' + esc(g.home) + '.' : '') :
       'Only ' + g.stars + ' of ' + g.starsTarget + ' Gold Stars. No finale today, kids. Same time tomorrow?';
-    var extra = gone.length ? '<p style="font-size:var(--t-1)">' + gone.map(name).join(' and ') + (gone.length > 1 ? ' stay' : ' stays') + ' in the cartoon.</p>' : '';
+    var extra = gone.length ? '<p class="note">' + gone.map(name).join(' and ') + (gone.length > 1 ? ' stay' : ' stays') + ' in the cartoon.</p>' : '';
     return beat(Art.pickles(aired ? 'grin' : 'sly'), 'Mr. Pickles', line, extra);
   }
 
@@ -734,8 +754,11 @@
     },
     map: function () {
       var g = game;
-      return beat(Art.scroll(), 'Captain Scroll', 'Three stops, then home! ' + g.places.map(esc).join(', ') + ', then ' + esc(g.home) + '!',
-        Art.route(g.places, g.home, -1, true));
+      return '<section class="beat"><div class="map-beat">' +
+        '<div class="map-say">' + Art.scroll() + '<p class="speech pop"><span class="by">Captain Scroll</span>Three stops, then home! ' +
+        g.places.map(esc).join(', ') + ', then ' + esc(g.home) + '!</p></div>' +
+        '<div class="map-wrap">' + Art.map(g.places, g.home, -1) + '</div>' +
+        '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
     },
     place: stagePlace, board: stageBoard, claim: stageClaim, bets: stageBets, answer: stageAnswer,
     press: stagePress, reveal: stageReveal, show: stageShow, checkpoint: stageCheckpoint, revive: stageRevive,
@@ -743,6 +766,36 @@
   };
 
   var STORY = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results', 'show'];
+  // Story beats play over the pixel landscape; play happens on open sky.
+  var SCENE = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results'];
+
+  var drawnScene = null;
+  function backdrop(kind) {
+    if (drawnScene === kind) return;
+    drawnScene = kind;
+    Art.scene($('bg'), { pickles: kind === 'splash', seed: 7 });
+  }
+
+  function renderSplash() {
+    var el = $('splash');
+    if (!ui.splash) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'splash';
+      el.type = 'button';
+      el.className = 'splash-screen';
+      el.setAttribute('aria-label', 'Start: press any key');
+      el.innerHTML = '<div class="logo"><h1>Are We<br>Home Yet?</h1><div class="tag">a game show you can’t leave</div></div>' +
+        '<div class="press">Press any key</div>';
+      document.body.appendChild(el);
+      el.focus();
+    }
+  }
+
+  function leaveSplash() {
+    ui.splash = false;
+    render();
+  }
 
   function renderKeys() {
     var el = $('keys');
@@ -757,8 +810,14 @@
   }
 
   function render() {
-    document.body.dataset.phase = game ? game.phase : 'setup';
+    document.body.dataset.phase = ui.splash ? 'splash' : game ? game.phase : 'setup';
+    var sceneOn = ui.splash || !game || SCENE.indexOf(game.phase) !== -1;
+    document.body.classList.toggle('scene', sceneOn);
+    if (sceneOn) backdrop(ui.splash ? 'splash' : 'story');
+    renderSplash();
     var app = $('app');
+    app.hidden = ui.splash;
+    if (ui.splash) return;
     app.classList.toggle('story', !game || STORY.indexOf(game.phase) !== -1);
     renderBanner();
     $('stage').innerHTML = game ? STAGES[game.phase]() : stageSetup();
@@ -781,8 +840,8 @@
       '<dt>Claim</dt><dd>They bet that they know the answer, without saying it. Or fold for ' + C.foldCost + '.</dd>' +
       '<dt>Back or Doubt</dt><dd>Everyone else, in turn. A Back wins with the claimer; a Doubt wins if they’re wrong. Nobody names an option.</dd>' +
       '<dt>Answer</dt><dd>The claimer says it out loud. The driver locks it in.</dd>' +
-      '<dt>Press</dt><dd>The claimer can double their bet and every Doubt before the reveal.</dd>' +
-      '<dt>Gold Stars</dt><dd>The ratings. Big claims, Triples, Doubts, Presses and caught bluffs push them up. ' + C.starsTarget + ' airs the finale and lets everyone still alive go home.</dd>' +
+      '<dt>Double down</dt><dd>The claimer can double their bet and every Doubt before the reveal.</dd>' +
+      '<dt>Gold Stars</dt><dd>The ratings. Big claims, Triples, Doubts, double downs and caught bluffs push them up. ' + C.starsTarget + ' airs the finale and lets everyone still alive go home.</dd>' +
       '<dt>Ghosts</dt><dd>0 marbles, or fewest marbles at a checkpoint, makes you a ghost. Ghosts get no questions but Back or Doubt for free: each right call takes ' + C.ghostCallCredit + ' off their revive cost. Once per stop a ghost can haunt the player picking, who must take a Triple.</dd>' +
       '<dt>Revive</dt><dd>At a checkpoint the living chip in to bring a ghost back, or try a free rebus.</dd>' +
       '<dt>Keys</dt><dd>Enter continues. Z undoes. Letters on each button do the same as clicking.</dd>' +
@@ -811,6 +870,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ui.splash) { e.preventDefault(); leaveSplash(); return; }
     var inInput = e.target && e.target.tagName === 'INPUT';
     if (!$('overlay').hidden) {
       if (e.key === 'Escape') { closeOverlay(); e.preventDefault(); }
@@ -826,6 +886,7 @@
   });
 
   document.addEventListener('click', function (e) {
+    if (ui.splash) { leaveSplash(); return; }
     var el = e.target.closest('button');
     if (!el || el.disabled) return;
     if (el.id === 'resume') {

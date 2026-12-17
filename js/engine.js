@@ -41,10 +41,10 @@
 
   // Players are told apart by colour AND shape, never colour alone.
   var SEATS = [
-    { key: 'tomato', label: 'Tomato', shape: 'circle', color: '#E5483A' },
-    { key: 'sky', label: 'Sky', shape: 'triangle', color: '#2F7FD8' },
-    { key: 'pickle', label: 'Pickle', shape: 'square', color: '#3E9A4A' },
-    { key: 'plum', label: 'Plum', shape: 'diamond', color: '#8E4FB8' }
+    { key: 'tomato', label: 'Tomato', shape: 'circle', color: '#F0533F' },
+    { key: 'blueberry', label: 'Blueberry', shape: 'triangle', color: '#3E63DD' },
+    { key: 'pickle', label: 'Pickle', shape: 'square', color: '#2FA35B' },
+    { key: 'grape', label: 'Grape', shape: 'diamond', color: '#9A55D6' }
   ];
 
   var PLACES = ['Wobbly Woods', 'Puddlejump Pier', 'Grumble Bridge'];
@@ -546,7 +546,7 @@
           if (action.press) {
             if (!canPress(state)) fail("Can't cover a Press.");
             t.pressed = true;
-            star(state, CONFIG.stars.press, 'press');
+            star(state, CONFIG.stars.press, 'double down');
           }
           state.phase = 'reveal';
           resolve(state);
