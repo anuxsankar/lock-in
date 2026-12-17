@@ -1,5 +1,5 @@
 // Turns data/questions.json into js/questions.js so the game works from file:// (no fetch).
-// Run: node scripts/build-questions.mjs
+// Run: npm run build:questions
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -10,4 +10,4 @@ const out = `// Generated from data/questions.json by scripts/build-questions.mj
 window.LOCKIN_QUESTIONS = ${JSON.stringify(data)};
 `;
 writeFileSync(join(root, 'js/questions.js'), out);
-console.log(`Wrote js/questions.js: ${data.board.length} board questions, ${data.final_wager.length} final, ${data.closest_guess.length} closest guess.`);
+console.log(`Wrote js/questions.js: ${data.board.length} board questions, ${data.rebus.length} rebus puzzles.`);

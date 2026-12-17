@@ -1,1028 +1,1092 @@
 /*
- * Lock-In UI: renders the engine state into four bands (banner, stage, rail,
- * key strip) and maps the driver's keys and clicks to engine actions.
+ * Lock-In v1 UI: one shared screen, one driver.
+ *
+ * The engine owns the rules; this file only draws the state and turns the
+ * driver's keys and clicks into engine actions. Every phase declares its
+ * controls once (`controls()`): the same list draws the buttons, binds the
+ * keys and fills the key strip, so a key never does something the screen
+ * doesn't show.
  */
 (function () {
   'use strict';
 
-  var LockIn = window.LockIn;
-  var SEATS = LockIn.SEATS;
-  var CONFIG = LockIn.CONFIG;
-  var bank = window.LOCKIN_QUESTIONS;
-  var E = LockIn.makeEngine(bank);
-  var LETTERS = ['A', 'B', 'C', 'D'];
-  var TIER_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-  var SAVE_KEY = 'lockin.save.v1';
-  var NAMES_KEY = 'lockin.names.v1';
+  var L = window.LockIn, Art = window.Art;
+  var E = L.makeEngine(window.LOCKIN_QUESTIONS);
+  var C = L.CONFIG, SEATS = L.SEATS;
+  var SAVE_KEY = 'lockin-v1';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Seconds on the banner timer per phase. The timer is a guide, not a rule:
-  // nothing happens automatically when it runs out.
-  var TIMERS = { board: 10, claim: 10, bet: 10, press: 5, steal: 15, stealAnswer: 10, finalWager: 10, finalAnswer: 10, order: 30 };
-
-  var game = null;       // engine state, or null on the setup screen
-  var history = [];      // earlier engine states, for undo
-  var ui = freshUi();    // input in progress (selection, typed digits)
-  var timerKey = null;
-  var lateTimeout = null;
-
-  function freshUi() {
-    return { col: null, stake: null, move: null, amount: null, bid: null, wager: null, guesses: {} };
-  }
+  var game = null;
+  var past = [];
+  var ui = { amt: 1, armed: null, error: '', splash: true };
+  var shown = {}; // marble counts currently drawn on each seat, for count-up
 
   // ---------- small helpers ----------
 
   function $(id) { return document.getElementById(id); }
-
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-
-  function key(k) { return '<span class="k">' + esc(k) + '</span>'; }
-
-  function shape(seat, size) {
-    var s = SEATS[seat];
-    var c = s.color;
-    var inner = {
-      circle: '<circle cx="12" cy="12" r="10" fill="' + c + '"/>',
-      triangle: '<path d="M12 2 L22.5 21 H1.5 Z" fill="' + c + '"/>',
-      square: '<rect x="2.5" y="2.5" width="19" height="19" rx="2" fill="' + c + '"/>',
-      diamond: '<path d="M12 1 L23 12 L12 23 L1 12 Z" fill="' + c + '"/>'
-    }[s.shape];
-    var st = size ? ' style="width:' + size + ';height:' + size + '"' : '';
-    return '<svg class="shape" viewBox="0 0 24 24"' + st + ' role="img" aria-label="' + s.label + ' ' + s.shape + '">' + inner + '</svg>';
-  }
-
   function P(id) { return game.players[id]; }
-  function nameOf(id) { return esc(P(id).name); }
-  function colorOf(id) { return SEATS[P(id).seat].color; }
-
-  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n); }
+  function seatOf(id) { return SEATS[P(id).seat]; }
+  function name(id) { return esc(P(id).name); }
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+  function shapeOf(id, size, ghost) { var s = seatOf(id); return Art.shape(s.shape, s.color, size, { ghost: ghost }); }
+  function key(k) { return '<span class="k">' + esc(k) + '</span>'; }
+  function tierName(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function letter(i) { return 'ABCD'.charAt(i); }
 
   function toast(msg) {
     var t = $('toast');
     t.textContent = msg;
     t.hidden = false;
-    clearTimeout(toast._t);
-    toast._t = setTimeout(function () { t.hidden = true; }, 2200);
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 2600);
   }
 
-  // Seat order on the rail: turn order once it is set, else seat order.
-  function railOrder() {
-    if (!game) return [];
-    if (game.order.length) return E.actOrder(game);
-    return game.players.map(function (p) { return p.id; });
-  }
-
-  // ---------- state changes ----------
+  // ---------- state, undo, save ----------
 
   function dispatch(action) {
+    var prev = game;
     try {
-      var next = E.reduce(game, action);
-      history.push(game);
-      if (history.length > 300) history.shift();
-      var phaseChanged = next.phase !== game.phase || actorOf(next) !== actorOf(game);
-      game = next;
-      if (phaseChanged) ui = freshUi();
-      save();
-      render();
-    } catch (e) {
-      if (e.rule) toast(e.message); else { console.error(e); toast('Something went wrong: ' + e.message); }
+      game = E.reduce(game, action);
+    } catch (err) {
+      if (err.rule) { toast(err.message); return; }
+      throw err;
     }
+    past.push(prev);
+    if (past.length > 300) past.shift();
+    ui.armed = null;
+    if (prev.phase !== game.phase) ui.amt = 1;
+    save();
+    saveSeen();
+    render();
+    flows(prev, game, action);
   }
 
   function undo() {
-    if (!history.length) { toast('Nothing to undo.'); return; }
-    game = history.pop();
-    ui = freshUi();
+    if (!past.length) { toast('Nothing to undo.'); return; }
+    game = past.pop();
+    ui.armed = null;
     save();
     render();
     toast('Undone.');
   }
 
   function save() {
-    try {
-      if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-      else localStorage.removeItem(SAVE_KEY);
-    } catch (e) { /* private mode: no saving */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game: game, past: past.slice(-60) })); } catch (e) { /* private mode */ }
   }
-
   function loadSaved() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
   }
-
-  function savedNames() {
-    try { return JSON.parse(localStorage.getItem(NAMES_KEY) || '[]'); } catch (e) { return []; }
+  // Questions already played on this device, so a new game starts with fresh ones.
+  var SEEN_KEY = 'lockin-seen';
+  function loadSeen() {
+    try { var v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   }
+  function saveSeen() {
+    if (!game) return;
+    var seen = loadSeen();
+    game.usedQ.forEach(function (id) { if (seen.indexOf(id) === -1) seen.push(id); });
+    // Keep the most recent 60 so old questions come back once the set runs low.
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-60))); } catch (e) { /* ignore */ }
+  }
+
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
 
   function startGame(names) {
     try {
-      game = E.start(names);
-      localStorage.setItem(NAMES_KEY, JSON.stringify(names));
-    } catch (e) { toast(e.message); return; }
-    history = [];
-    ui = freshUi();
+      game = E.start(names, (Math.random() * 4294967296) >>> 0, loadSeen());
+    } catch (err) {
+      if (err.rule) { ui.error = err.message; render(); return; }
+      throw err;
+    }
+    past = [];
+    shown = {};
+    ui.error = '';
     save();
     render();
   }
 
-  function newPlayers() {
-    game = null;
-    history = [];
-    ui = freshUi();
-    save();
+  function quitToSetup() {
+    var names = game ? game.players.map(function (p) { return p.name; }) : [];
+    game = null; past = []; shown = {};
+    clearSave();
+    ui.prefill = names;
+    closeOverlay();
     render();
   }
 
-  // ---------- who is acting ----------
+  // ---------- controls: one list drives buttons, keys and the key strip ----------
 
-  function actorOf(g) {
-    if (!g) return null;
-    var t = g.turn;
+  // Each control: { k: key, label, sub, run, cls, off }
+  function controls() {
+    if (!game) return [];
+    var g = game, t = g.turn, out = [];
+    var go = function () { dispatch({ type: 'continue' }); };
     switch (g.phase) {
-      case 'board': case 'claim': case 'answer': case 'press': return t.answerer;
-      case 'bet': return t.bettors[t.betIdx];
-      case 'stealAnswer': return t.steal.winner;
-      case 'finalWager': case 'finalAnswer': return g.final.order[g.final.idx];
-      case 'reveal': return t.answerer;
-      case 'stealReveal': return t.steal.winner;
-      case 'results': return E.standings(g)[0];
-      default: return null;
+      case 'title':
+        out.push({ k: 'Enter', label: 'Start the show', run: go, cls: 'go' });
+        out.push({ k: 'K', label: 'Skip the story', run: function () { dispatch({ type: 'skipStory' }); } });
+        break;
+      case 'host': case 'map':
+        out.push({ k: 'Enter', label: 'Next', run: go, cls: 'go' });
+        out.push({ k: 'K', label: 'Skip the story', run: function () { dispatch({ type: 'skipStory' }); } });
+        break;
+      case 'place':
+        out.push({ k: 'Enter', label: g.set === 0 ? 'Open the board' : 'Back to the board', run: go, cls: 'go' });
+        break;
+      case 'board': {
+        g.board.cats.forEach(function (c, i) {
+          out.push({ k: String(i + 1), label: c, hidden: true, run: function () { ui.armed = c; render(); } });
+        });
+        C.tiers.forEach(function (tier) {
+          out.push({ k: tier.charAt(0).toUpperCase(), label: tierName(tier), hidden: true, run: function () {
+            if (!ui.armed) { toast('Pick a category first: 1 to ' + g.board.cats.length + '.'); return; }
+            dispatch({ type: 'pickTile', category: ui.armed, tier: tier });
+          } });
+        });
+        var hk = ['H', 'J', 'G'], hi = 0;
+        if (t.haunt === null && E.openTiers(g, 'triple')) {
+          E.ghosts(g).forEach(function (id) {
+            if (P(id).hauntedSet === g.set || hi >= hk.length) return;
+            out.push({ k: hk[hi++], label: P(id).name + ' haunts ' + P(t.answerer).name,
+              sub: P(t.answerer).name + ' must take a Triple', run: function () { dispatch({ type: 'haunt', ghost: id }); } });
+          });
+        }
+        break;
+      }
+      case 'claim': {
+        var opts = E.claimOptions(g);
+        var seen = {};
+        opts.forEach(function (o, i) {
+          var oc = E.outcome(g, 'claim', o.amount);
+          var dupe = seen[o.amount]; seen[o.amount] = true;
+          out.push({ k: String(i + 1), label: o.key === 'all' ? 'All in ' + o.amount : o.key === 'half' ? 'Half: ' + o.amount : 'Claim ' + o.amount,
+            sub: 'win ' + oc.win + ', lose ' + oc.lose, off: dupe, cls: 'big',
+            run: function () { dispatch({ type: 'claim', amount: o.amount }); } });
+        });
+        out.push({ k: 'F', label: 'Fold', sub: 'lose ' + Math.min(C.foldCost, P(t.answerer).marbles), cls: 'big',
+          run: function () { dispatch({ type: 'fold' }); } });
+        out.push({ k: 'R', label: '↻ New question', swap: true, cls: 'swap', run: function () { dispatch({ type: 'swapQuestion' }); } });
+        break;
+      }
+      case 'bets': {
+        var who = t.bettors[t.idx], ghost = P(who).ghost;
+        if (ghost) {
+          out.push({ k: 'B', label: 'Back ' + P(t.answerer).name, sub: 'free: right call takes 10 off the revive', cls: 'big wide', run: function () { dispatch({ type: 'bet', move: 'back' }); } });
+          out.push({ k: 'D', label: 'Doubt ' + P(t.answerer).name, sub: 'free: right call takes 10 off the revive', cls: 'big wide', run: function () { dispatch({ type: 'bet', move: 'doubt' }); } });
+          out.push({ k: 'P', label: 'Pass', sub: 'sit this one out', cls: 'big', run: function () { dispatch({ type: 'bet', move: 'pass' }); } });
+          break;
+        }
+        var backs = E.betOptions(g, who, 'back');
+        ['5', '10', 'Half', 'Max'].forEach(function (lbl, i) {
+          var shownAmt = i >= 2 && backs[i] ? lbl + ': ' + backs[i].amount : lbl;
+          out.push({ k: String(i + 1), label: shownAmt, amount: true, picked: ui.amt === i, run: function () { ui.amt = i; render(); } });
+        });
+        ['back', 'doubt'].forEach(function (mv) {
+          var o = E.betOptions(g, who, mv)[ui.amt];
+          if (!o) {
+            out.push({ k: mv === 'back' ? 'B' : 'D', label: mv === 'back' ? 'Back' : 'Doubt', sub: 'not enough marbles', off: true, cls: 'big wide' });
+            return;
+          }
+          var oc = E.outcome(g, mv, o.amount);
+          out.push({ k: mv === 'back' ? 'B' : 'D', label: (mv === 'back' ? 'Back ' : 'Doubt ') + o.amount,
+            sub: 'win ' + oc.win + ', lose ' + oc.lose, cls: 'big wide',
+            run: function () { dispatch({ type: 'bet', move: mv, amount: o.amount }); } });
+        });
+        out.push({ k: 'P', label: 'Pass', sub: 'nothing changes', cls: 'big', run: function () { dispatch({ type: 'bet', move: 'pass' }); } });
+        break;
+      }
+      case 'answer':
+        [0, 1, 2, 3].forEach(function (i) {
+          out.push({ k: letter(i), label: letter(i), hidden: true, run: function () { dispatch({ type: 'lockAnswer', option: i }); } });
+        });
+        break;
+      case 'press': {
+        var hold = E.outcome(g, 'claim', t.stake);
+        var dt = E.doubtTotal(g);
+        out.push({ k: 'D', label: 'Double down', sub: 'win ' + (hold.win * 2) + ', lose ' + (hold.lose * 2) + (dt ? '. Doubts double too' : ''), cls: 'big wide',
+          run: function () { dispatch({ type: 'press', press: true }); } });
+        out.push({ k: 'H', label: 'Hold', sub: 'win ' + hold.win + ', lose ' + hold.lose, cls: 'big wide',
+          run: function () { dispatch({ type: 'press', press: false }); } });
+        break;
+      }
+      case 'steal': {
+        var n = Object.keys(t.steal.picks).length;
+        out.push({ k: 'Enter', label: 'Reveal the answer', sub: n ? n + ' stealing' : 'nobody is stealing', cls: 'go big',
+          run: function () { dispatch({ type: 'stealLock' }); } });
+        break;
+      }
+      case 'reveal':
+        out.push({ k: 'Enter', label: 'Next turn', run: go, cls: 'go' });
+        break;
+      case 'show':
+        if (g.show.solved === null) {
+          if (!g.show.revealed) out.push({ k: 'R', label: 'Show the answer', run: function () { dispatch({ type: 'showReveal' }); } });
+          out.push({ k: 'Y', label: 'We got it', sub: 'everyone alive wins ' + C.showPrize + ', +' + C.stars.showSolved + ' Gold Stars', cls: 'big wide',
+            run: function () { dispatch({ type: 'showResult', solved: true }); } });
+          out.push({ k: 'N', label: 'Missed it', sub: 'no prize', cls: 'big', run: function () { dispatch({ type: 'showResult', solved: false }); } });
+        } else {
+          out.push({ k: 'Enter', label: 'Back to the board', run: go, cls: 'go' });
+        }
+        break;
+      case 'checkpoint':
+        out.push({ k: 'Enter', label: g.checkpoint.waiting.length ? 'Decide on revives' : 'On to the next stop', run: go, cls: 'go' });
+        break;
+      case 'revive': {
+        var r = g.revive, gid = r.current, gn = P(gid).name;
+        if (r.result !== null) {
+          out.push({ k: 'Enter', label: 'Continue', run: go, cls: 'go' });
+        } else if (r.mode === 'rebus') {
+          if (!r.revealed) out.push({ k: 'R', label: 'Show the answer', run: function () { dispatch({ type: 'showReveal' }); } });
+          out.push({ k: 'Y', label: 'We got it', sub: gn + ' comes back', cls: 'big wide', run: function () { dispatch({ type: 'reviveResult', solved: true }); } });
+          out.push({ k: 'N', label: 'Missed it', sub: gn + ' stays a ghost', cls: 'big', run: function () { dispatch({ type: 'reviveResult', solved: false }); } });
+        } else {
+          var cost = E.reviveCost(g, gid), share = E.reviveShare(g, gid);
+          var can = cost === 0 || E.canChipIn(g, gid);
+          out.push({ k: 'C', label: cost === 0 ? 'Bring ' + gn + ' back free' : 'Everyone chips in ' + share,
+            sub: can ? gn + ' comes back with at least ' + C.reviveFloor : 'not everyone has ' + share + ' to spare',
+            off: !can, cls: 'big wide', run: function () { dispatch({ type: 'reviveChipIn' }); } });
+          out.push({ k: 'R', label: 'Try the free rebus', sub: 'solve it and ' + gn + ' is back', cls: 'big wide',
+            run: function () { dispatch({ type: 'reviveRebus' }); } });
+          out.push({ k: 'L', label: 'Leave ' + gn + ' a ghost', sub: 'decide again next checkpoint', cls: 'big',
+            run: function () { dispatch({ type: 'reviveSkip' }); } });
+        }
+        break;
+      }
+      case 'finale':
+        out.push({ k: 'Enter', label: 'See who got home', run: go, cls: 'go' });
+        break;
+      case 'results':
+        out.push({ k: 'N', label: 'Play again, same cast', cls: 'go', run: function () {
+          startGame(game.players.map(function (p) { return p.name; }));
+        } });
+        out.push({ k: 'Q', label: 'New cast', run: quitToSetup });
+        break;
     }
+    return out;
   }
 
-  // ---------- banner ----------
-
-  function bannerFor() {
-    if (!game) return { text: 'Who’s playing?', rule: 'Two to four players. One person drives the keyboard for everyone.' };
-    var t = game.turn;
-    var a = actorOf(game);
-    var who = a !== null ? '<span class="who">' + nameOf(a) + '</span> ' : '';
-    switch (game.phase) {
-      case 'order': return { text: 'CLOSEST GUESS: everyone guess the number', rule: 'Closest goes first, the others follow by how close they were.' };
-      case 'orderReveal': return { text: 'Turn order is set', rule: 'Seats on the rail are now in turn order, left to right.' };
-      case 'act': return game.act === 0
-        ? { text: 'ACT 1: the category board', rule: 'Everyone starts with ' + CONFIG.startChips + ' chips. Two laps around the table.' }
-        : { text: 'ACT 2: stakes double', rule: 'Fresh board, minimum stake ' + E.minStake(game) + ', and the turn order reverses.' };
-      case 'board': return { text: who + 'pick a category and difficulty', rule: E.mustTakeHard(game, a) ? 'You still owe a Hard tile this act, so it has to be Hard.' : 'Harder tiles pay better odds.' };
-      case 'claim': return { text: who + 'do you know it? Claim a stake or fold', rule: 'Don’t say the answer yet!' };
-      case 'bet': return { text: who + 'Back, Doubt or Pass', rule: 'No naming answers! ' + nameOf(t.answerer) + ' staked ' + t.stake + '.' };
-      case 'answer': return { text: '<span class="who">' + nameOf(t.answerer) + '</span> say your answer out loud', rule: 'Bets are closed. The driver locks the answer.' };
-      case 'press': return { text: who + 'Press or hold? Everyone else, react!', rule: 'Press doubles your stake and every Doubt. Backs stay the same.' };
-      case 'reveal': return t.result === 'right'
-        ? { text: who + 'Right!', rule: t.log.join(' ') }
-        : { text: who + 'Wrong. Steal is open', rule: 'The correct answer stays hidden.' };
-      case 'steal': return { text: (game.turn.steal.round === 2 ? 'LAST STEAL' : 'STEAL') + ': shout your bids!', rule: 'Highest bid answers. The winner pays their bid whatever happens.' + (E.remainingOptions(game).length === 2 ? ' Two options left: pure 50-50.' : '') };
-      case 'stealAnswer': return { text: who + 'say your answer', rule: 'For a pot of ' + t.pot + '.' };
-      case 'stealReveal': return t.steal.result === 'right'
-        ? { text: who + 'steal is good!', rule: t.log[t.log.length - 1] }
-        : { text: who + 'missed the steal', rule: t.steal.round === 1 ? 'One last steal for whoever hasn’t tried.' : 'That was the last steal.' };
-      case 'settle': return { text: 'Nobody got it', rule: t.log[t.log.length - 1] };
-      case 'finalIntro': return { text: 'FINAL WAGER', rule: 'One question for everyone. Wager first, from last place up.' };
-      case 'finalWager': return { text: who + 'wager, from last place up', rule: 'Anything from 0 to all your chips.' };
-      case 'finalAnswer': return { text: who + 'tell the driver your answer', rule: 'Quietly! The screen only shows a padlock.' };
-      case 'finalReveal': return { text: 'The answer is ' + LETTERS[E.question(game.final.qid).answer], rule: 'Right answers win their wager, wrong ones lose it.' };
-      case 'results': return { text: who + 'wins!', rule: 'Final score is chips minus any loans.' };
-    }
-    return { text: '', rule: '' };
+  function button(c, extra) {
+    return '<button type="button" class="btn ' + (c.cls || '') + (c.picked ? ' picked' : '') + ' ' + (extra || '') + '" data-k="' + esc(c.k) + '"' +
+      (c.off ? ' disabled' : '') + '>' +
+      '<span class="main">' + esc(c.label) + '</span>' +
+      (c.sub ? '<span class="sub">' + esc(c.sub) + '</span>' : '') +
+      '<span class="k">' + esc(c.k) + '</span></button>';
   }
+  function buttons(list) { return list.map(function (c) { return button(c); }).join(''); }
 
-  // A subtle room tint per game mode (see body[data-mode] in the CSS).
-  function modeOf(g) {
-    if (!g) return 'setup';
-    if (g.phase === 'results') return 'results';
-    if (g.final) return 'final';
-    if (['steal', 'stealAnswer', 'stealReveal', 'settle'].indexOf(g.phase) !== -1) return 'steal';
-    if (g.act === 1 && g.board) return 'act2';
-    return 'board';
+  // ---------- banner: who + what + the table rule ----------
+
+  function bannerParts() {
+    var g = game, t = g.turn;
+    switch (g.phase) {
+      case 'title': return { what: 'Lights, camera…', rule: 'Start the show when you’re ready. K skips the story.' };
+      case 'host': return { what: 'Mr. Pickles has a word', rule: 'Short and skippable.' };
+      case 'map': return { what: 'Captain Scroll has the route', rule: 'Three stops, then home.' };
+      case 'place': return { what: 'Stop ' + (g.set + 1) + ': ' + g.places[g.set], rule: 'Fewest marbles at the end of a stop becomes a ghost.' };
+      case 'board': return { who: t.answerer, what: 'Pick a tile',
+        rule: t.haunt !== null ? P(t.haunt).name + ' is haunting you: Triple tiles only.' : 'Call it out, like “Gaming, Triple!”' };
+      case 'claim': return { who: t.answerer, what: 'Claim it or fold', rule: 'Bet that you know it. Don’t say the answer yet.' };
+      case 'bets': {
+        var b = t.bettors[t.idx];
+        return { who: b, ghost: P(b).ghost, what: P(b).ghost ? 'Back or Doubt ' + P(t.answerer).name + ', free' : 'Back, Doubt or Pass on ' + P(t.answerer).name,
+          rule: 'Talk all you like. Nobody names an option.' };
+      }
+      case 'answer': return { who: t.answerer, what: 'Say your answer out loud', rule: 'Driver: lock it in with A, B, C or D.' };
+      case 'press': return { who: t.answerer, what: 'Double down or hold?', rule: 'Doubling down doubles your bet and every Doubt. Backs stay the same.' };
+      case 'steal': return { what: 'Steal! Who knows the real answer?', rule: 'Everyone else: tap one of the other answers, or pass. Joining costs ' + C.stealJoin + ', ghosts join free.' };
+      case 'reveal':
+        if (t.folded) return { what: P(t.answerer).name + ' folds', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        if (t.right) return { what: 'Right! ' + P(t.answerer).name + ' knew it', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        if (t.steal && (t.steal.winners.length || t.steal.revived.length)) return { what: 'Stolen!', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        return { what: 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Marbles are paid. Next turn when you’re ready.' };
+      case 'show': return { what: 'Show round: everyone shout it out', rule: 'Spectators too. The first answer the group agrees on counts.' };
+      case 'checkpoint': return { what: 'Checkpoint: ' + g.places[g.set] + ' done', rule: 'Fewest marbles turns into a ghost.' };
+      case 'revive': {
+        var r = g.revive;
+        return { who: r.current, ghost: true, what: r.mode === 'rebus' ? 'Solve it to bring ' + P(r.current).name + ' back' : 'Bring ' + P(r.current).name + ' back?',
+          rule: r.mode === 'rebus' ? 'Everyone can shout. Driver marks it.' : 'The living decide together.' };
+      }
+      case 'finale': return { what: 'The finale', rule: 'Ratings decide if it airs.' };
+      case 'results': return { what: 'End of the episode', rule: 'N plays again with the same cast.' };
+    }
+    return { what: '' };
   }
 
   function renderBanner() {
-    var b = bannerFor();
-    var banner = $('banner');
-    var a = actorOf(game);
-    banner.classList.toggle('neutral', a === null);
-    banner.style.setProperty('--actor', a !== null ? colorOf(a) : '');
-    $('banner-text').innerHTML = b.text;
-    $('banner-rule').innerHTML = b.rule || '';
-
-    document.body.setAttribute('data-mode', modeOf(game));
-
-    // Timer: restart only when the phase or actor changes.
-    var k = game ? game.phase + ':' + a + ':' + game.turnNumber : 'setup';
-    var secs = game ? TIMERS[game.phase] : null;
-    if (k !== timerKey) {
-      timerKey = k;
-      var bar = $('timer-bar');
-      banner.classList.remove('late');
-      clearTimeout(lateTimeout);
-      bar.className = 'timer-bar';
-      void bar.offsetWidth; // restart the animation
-      if (secs) {
-        bar.style.setProperty('--secs', secs + 's');
-        bar.classList.add('run');
-        lateTimeout = setTimeout(function () { banner.classList.add('late'); }, Math.max(0, secs - 3) * 1000);
-      } else {
-        bar.classList.add('off');
-      }
+    var b = $('banner');
+    if (!game) { b.innerHTML = '<div class="call"><div class="call-text"><div class="call-what">Are We Home Yet?</div><div class="call-rule">Who’s on the show? Add 2 to 4 players.</div></div></div>'; return; }
+    var parts = bannerParts();
+    var who = '';
+    if (parts.who !== undefined) {
+      who = '<span class="who' + (parts.ghost ? ' ghost' : '') + '" style="--seat:' + seatOf(parts.who).color + '">' +
+        shapeOf(parts.who, 32, parts.ghost) + name(parts.who) + '</span>';
     }
-  }
-
-  // ---------- rail ----------
-
-  var COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFD23F"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8901A" stroke-width="2"/></svg>';
-
-  function renderRail() {
-    var html = '';
-    var order = railOrder();
-    var a = actorOf(game);
-    var count = game ? order.length : CONFIG.maxPlayers;
-    var leader = null;
-    if (game && game.phase !== 'order') {
-      var st = E.standings(game);
-      if (st.length > 1 && E.score(game, st[0]) > E.score(game, st[1])) leader = st[0];
+    var g = game;
+    var pct = Math.min(100, (g.stars / g.starsTarget) * 100);
+    var gain = '';
+    var since = g.turn ? g.turn.logFrom : (g.lastTurn && g.phase === 'reveal' ? g.lastTurn.logFrom : null);
+    if (g.phase === 'reveal' && g.turn) since = g.turn.logFrom;
+    if (since !== null && since !== undefined) {
+      var recent = g.starLog.slice(since);
+      var sum = recent.reduce(function (a, x) { return a + x.n; }, 0);
+      if (recent.length) gain = signed(sum) + ' this turn: ' + recent.map(function (x) { return x.why; }).join(', ');
     }
-    var showDeltas = game && ['reveal', 'stealReveal', 'settle'].indexOf(game.phase) !== -1;
-    var stealing = game && game.phase === 'steal';
-    var eligible = stealing ? E.stealEligible(game) : [];
-
-    for (var pos = 0; pos < count; pos++) {
-      if (!game) {
-        html += '<div class="seat empty" style="--c:' + SEATS[pos].color + '"><div class="seat-head">' + shape(pos) + '<span class="nm">' + SEATS[pos].label + '</span></div><div class="money"><span class="ch">' + CONFIG.startChips + '</span><span class="unit">chips</span></div><div class="move"></div></div>';
-        continue;
-      }
-      var id = order[pos];
-      var p = P(id);
-      var cls = 'seat';
-      if (a !== null) cls += (id === a ? ' acting' : ' dim');
-      if (stealing && eligible.indexOf(id) === -1) cls += ' dim';
-      var tags = [];
-      if (id === leader) tags.push('<span class="tag lead">1st</span>');
-      if (game.board && !p.hardTaken[game.act] && game.phase !== 'act') tags.push('<span class="tag" title="Still owes a Hard tile this act">H owed</span>');
-      if (p.loans) tags.push('<span class="tag" title="Loans come off the final score">IOU ' + p.loans + '</span>');
-      var delta = '';
-      var d = null;
-      if (showDeltas && game.turn && game.turn.deltas[id]) d = game.turn.deltas[id];
-      if (game.phase === 'finalReveal' && game.final.deltas[id]) d = game.final.deltas[id];
-      if (d) delta = '<span class="delta' + (d < 0 ? ' neg' : '') + '">' + signed(d) + '</span>';
-      html += '<div class="' + cls + '" style="--c:' + colorOf(id) + '">' +
-        '<div class="seat-head">' + shape(p.seat) + '<span class="nm">' + esc(p.name) + '</span><span class="tags">' + tags.join('') + '</span></div>' +
-        '<div class="money"><span class="ch" data-count="p' + id + '">' + p.chips + '</span><span class="unit">chips</span>' + delta + '</div>' +
-        '<div class="move">' + moveLine(id) + '</div>' +
-        (stealing ? '<span class="k keynum">' + (pos + 1) + '</span>' : '') +
-        '</div>';
-    }
-    html += tablePanel();
-    var rail = $('rail');
-    rail.style.gridTemplateColumns = 'repeat(' + count + ', minmax(0, 1fr)) minmax(0, 1.15fr)';
-    rail.innerHTML = html;
-  }
-
-  // Everything about the table rather than one player, in one place:
-  // jackpot first, then the live pot, act, turn and minimum stake.
-  function tablePanel() {
-    var jp = game ? game.jackpot : 0;
-    var facts = [];
-    if (game && game.turn && game.turn.pot > 0) facts.push('<span>Pot <b data-count="pot">' + game.turn.pot + '</b></span>');
-    if (game && game.board) {
-      facts.push('<span>Act <b>' + (game.act + 1) + '</b></span>');
-      facts.push('<span>Turn <b>' + Math.min(game.turnNumber + 1, game.turnsPerAct * 2) + '/' + game.turnsPerAct * 2 + '</b></span>');
-      facts.push('<span>Min stake <b>' + E.minStake(game) + '</b></span>');
-    } else if (game && game.final) {
-      facts.push('<span><b>Final wager</b></span>');
-    }
-    return '<div class="table' + (jp >= 10 ? ' hot' : '') + '">' +
-      '<div class="jp-label">Jackpot</div>' +
-      '<div class="jp' + (jp ? '' : ' empty') + '">' + COIN_SVG + '<span class="num" data-count="jackpot">' + jp + '</span></div>' +
-      '<div class="facts">' + (facts.length ? facts.join('') : '<span>Won by a right answer on any Hard tile</span>') + '</div>' +
+    b.innerHTML =
+      '<div class="call">' + who + '<div class="call-text"><div class="call-what">' + esc(parts.what) + '</div>' +
+      '<div class="call-rule">' + esc(parts.rule || '') + '</div></div></div>' +
+      '<div class="meter">' +
+      '<div class="stars">' + Art.star(28) + '<span><b>' + g.stars + '</b> ' + (g.stars >= g.starsTarget ? 'Gold Stars: enough to air the finale' : 'of ' + g.starsTarget + ' Gold Stars to air the finale') + '</span></div>' +
+      '<div class="stars-bar" role="meter" aria-valuemin="0" aria-valuemax="' + g.starsTarget + '" aria-valuenow="' + g.stars + '" aria-label="Gold Stars"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="stars-gain">' + esc(gain) + '</div>' +
+      Art.route(g.places, g.home, routeAt()) +
       '</div>';
   }
 
-  // ---------- coin animation ----------
-  // After each render, compare every counter with its last value. Gains rain
-  // coins into the number, losses fling them out, and the number counts over.
-
-  var lastCounts = {};
-
-  function animateCounts() {
-    var els = document.querySelectorAll('[data-count]');
-    var seen = {};
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    Array.prototype.forEach.call(els, function (el) {
-      var k = el.getAttribute('data-count');
-      var now = Number(el.textContent);
-      seen[k] = now;
-      var before = lastCounts[k];
-      if (before === undefined || before === now || reduce) return;
-      countUp(el, before, now);
-      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-      var host = el.parentNode;
-      var n = Math.min(8, Math.max(2, Math.ceil(Math.abs(now - before) / 3)));
-      for (var i = 0; i < n; i++) {
-        var c = document.createElement('span');
-        c.className = 'fly ' + (now > before ? 'in' : 'out');
-        c.innerHTML = COIN_SVG;
-        c.style.setProperty('--x', (el.offsetLeft + Math.random() * Math.max(el.offsetWidth - 10, 10)) + 'px');
-        c.style.setProperty('--d', (i * 0.06) + 's');
-        host.appendChild(c);
-        setTimeout(function (node) { return function () { if (node.parentNode) node.parentNode.removeChild(node); }; }(c), 1400);
-      }
-    });
-    lastCounts = seen;
+  function routeAt() {
+    var g = game;
+    if (g.phase === 'finale' || g.phase === 'results') return g.places.length;
+    if (['title', 'host', 'map'].indexOf(g.phase) !== -1) return -1;
+    return g.set;
   }
 
-  function countUp(el, from, to) {
-    var start = null;
-    var dur = 600;
-    function step(ts) {
-      if (start === null) start = ts;
-      var t = Math.min(1, (ts - start) / dur);
-      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3)));
-      if (t < 1 && el.isConnected) requestAnimationFrame(step);
+  // ---------- seats ----------
+
+  function moveLine(id) {
+    var g = game, t = g.turn, p = P(id);
+    if (!t) return '';
+    if (id === t.answerer) {
+      if (g.phase === 'board') return 'picking a tile';
+      if (t.folded) return 'folded';
+      if (t.stake) return 'claims ' + t.stake + (t.pressed ? ', doubled down' : '');
+      return 'deciding';
     }
-    el.textContent = from;
+    if (g.phase === 'steal' && t.steal && t.steal.picks[id] !== undefined) return 'steals with ' + letter(t.steal.picks[id]);
+    var b = t.bets[id];
+    if (b) {
+      if (b.move === 'pass') return 'passes';
+      var verb = b.move === 'back' ? 'backs' : 'doubts';
+      return b.ghost ? verb + ' (free)' : verb + ' ' + (b.move === 'doubt' && t.pressed ? b.amount * 2 : b.amount);
+    }
+    if (g.phase === 'bets' && t.bettors[t.idx] === id) return 'deciding';
+    if (g.phase === 'bets' && t.bettors.indexOf(id) > t.idx) return 'up soon';
+    return p.ghost ? '' : '';
+  }
+
+  function actingId() {
+    var g = game, t = g.turn;
+    if (!t) return g.phase === 'revive' ? g.revive.current : null;
+    if (g.phase === 'bets') return t.bettors[t.idx];
+    if (['board', 'claim', 'answer', 'press'].indexOf(g.phase) !== -1) return t.answerer;
+    return null;
+  }
+
+  // What a player has in hand right now: stakes already rolled into the jar leave the seat.
+  function inHand(id) {
+    var held = P(id).marbles;
+    stakes().forEach(function (st) { if (st.id === id && !st.paid) held -= st.amount; });
+    return Math.max(0, held);
+  }
+
+  // One marble icon per 10, up to 20; marbles on the table show as empty outlines.
+  function bag(id) {
+    var p = P(id), col = seatOf(id).color;
+    var have = Math.ceil(inHand(id) / 10), out = Math.ceil((p.marbles - inHand(id)) / 10);
+    var total = Math.min(20, have + out);
+    have = Math.min(have, total);
+    var html = '';
+    for (var i = 0; i < total; i++) html += i < have ? Art.marble(col) : '<i class="mb out"></i>';
+    return html;
+  }
+
+  function renderSeats() {
+    var el = $('seats');
+    if (!game) { el.innerHTML = ''; return; }
+    var g = game, acting = actingId();
+    el.style.setProperty('--n', g.order.length);
+    el.innerHTML = g.order.map(function (id) {
+      var p = P(id), s = seatOf(id), held = inHand(id);
+      var gain = g.phase === 'reveal' && g.turn && g.turn.deltas[id] ? '<span class="gain">' + signed(g.turn.deltas[id]) + '</span>' : '';
+      var tag = p.ghost ? '<div class="tagline">Ghost: revive costs ' + E.reviveCost(g, id) + '</div>' : '<div class="move">' + esc(moveLine(id)) + '</div>';
+      return '<div class="seat' + (id === acting ? ' acting' : '') + (p.ghost ? ' ghost' : '') + '" data-seat="' + id + '" style="--seat:' + s.color + '">' +
+        shapeOf(id, 40, p.ghost) +
+        '<div><div class="nm">' + name(id) + '</div>' + tag + '</div>' +
+        '<div class="count" data-count="' + id + '" aria-label="' + held + ' marbles">' + (shown[id] !== undefined ? shown[id] : held) + '</div>' +
+        '<div class="bag" aria-hidden="true">' + bag(id) + '</div>' + gain +
+        '</div>';
+    }).join('');
+    g.order.forEach(function (id) {
+      var from = shown[id] !== undefined ? shown[id] : inHand(id);
+      countTo(id, from, inHand(id));
+    });
+  }
+
+  function countTo(id, from, to) {
+    shown[id] = to;
+    if (from === to) return;
+    var el = document.querySelector('[data-count="' + id + '"]');
+    if (!el) return;
+    if (reduceMotion) { el.firstChild.nodeValue = to; return; }
+    var t0 = null, delay = 350, dur = 650;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, Math.max(0, (ts - t0 - delay) / dur));
+      if (el.firstChild) el.firstChild.nodeValue = Math.round(from + (to - from) * k);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    el.firstChild.nodeValue = from;
     requestAnimationFrame(step);
   }
 
-  function moveLine(id) {
-    var t = game.turn;
-    if (game.phase === 'finalWager' || game.phase === 'finalAnswer' || game.phase === 'finalReveal') {
-      var f = game.final;
-      var w = f.wagers[id];
-      var s = w !== undefined ? 'Wager <b>' + w + '</b>' : 'Wagers ' + (f.order.indexOf(id) + 1) + nth(f.order.indexOf(id) + 1);
-      if (f.answers[id] !== undefined) s += game.phase === 'finalReveal' ? ' · said <b>' + LETTERS[f.answers[id]] + '</b>' : ' · 🔒 locked';
-      return s;
+  // ---------- the jar: stakes on the table, as marbles in each player's colour ----------
+
+  function stakes() {
+    var g = game, t = g.turn, out = [];
+    if (t && g.phase === 'steal') {
+      if (t.steal.pot) out.push({ id: t.answerer, amount: t.steal.pot, paid: true });
+      Object.keys(t.steal.picks).forEach(function (k) { if (!P(+k).ghost) out.push({ id: +k, amount: C.stealJoin }); });
+      return out;
     }
-    if (game.phase === 'orderReveal' || game.phase === 'order') {
-      if (game.guess && game.guess.ranked) {
-        var i = game.guess.ranked.indexOf(id);
-        return 'Goes <b>' + (i + 1) + nth(i + 1) + '</b>';
-      }
-      return '';
-    }
-    if (!t) return '';
-    if (id === t.answerer) {
-      if (t.folded) return 'Folded';
-      if (t.stake) return 'Stake <b>' + t.stake + (t.pressed ? ' ×2' : '') + '</b>';
-      return 'Answering';
-    }
-    var b = t.bets[id];
-    if (t.steal && t.steal.top && t.steal.top.player === id && game.phase === 'steal') return 'Top bid <b>' + t.steal.top.amount + '</b>';
-    if (t.steal && t.steal.winner === id) return 'Stole for <b>' + t.steal.bids[t.steal.bids.length - 1].amount + '</b>';
-    if (!b) return game.phase === 'bet' ? '…' : '';
-    if (b.move === 'back') return '▲ Back <b>' + b.amount + '</b>';
-    if (b.move === 'doubt') return '▼ Doubt <b>' + b.amount + (t.pressed ? ' ×2' : '') + '</b>';
-    return '– Pass';
+    if (!t || ['bets', 'answer', 'press'].indexOf(g.phase) === -1) return out;
+    if (t.stake) out.push({ id: t.answerer, amount: t.stake * (t.pressed ? 2 : 1) });
+    Object.keys(t.bets).forEach(function (k) {
+      var b = t.bets[k];
+      if (!b.ghost && b.amount) out.push({ id: +k, amount: b.amount });
+    });
+    return out;
   }
 
-  function nth(n) { return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'; }
+  function marbleCount(amount) { return Math.max(1, Math.min(14, Math.ceil(amount / 5))); }
 
-  // ---------- key strip ----------
+  function renderJar() {
+    var el = $('jar');
+    if (!game) { el.innerHTML = ''; return; }
+    var list = stakes(), total = 0, balls = [];
+    list.forEach(function (s) {
+      total += s.amount;
+      for (var i = 0; i < marbleCount(s.amount); i++) balls.push(seatOf(s.id).color);
+    });
+    // Pack from the bottom: 6 a row, odd rows nudged half a ball.
+    var pile = balls.map(function (c, i) {
+      var row = Math.floor(i / 6), col = i % 6;
+      var x = 0.35 + col * 1.6 + (row % 2 ? 0.8 : 0) + ((i * 37) % 7) / 20;
+      var y = 0.2 + row * 1.32;
+      return '<span class="m" style="--c:' + c + ';left:' + Math.min(x, 9.2) + 'rem;bottom:' + y + 'rem"></span>';
+    }).join('');
+    el.innerHTML =
+      '<div class="jar-total">' + total + '</div>' +
+      '<div class="jar-label">' + (game.phase === 'steal' ? 'steal pot' : total ? 'on the table' : 'bets roll in here') + '</div>' +
+      '<div class="jar-lip"></div><div class="jar-glass" id="jar-glass"><div class="pile">' + pile + '</div></div>';
+  }
 
-  var KEYS = {
-    setup: [['Enter', 'Start'], ['Tab', 'Next seat']],
-    order: [['Enter', 'Lock guesses'], ['Ctrl R', 'Roll dice instead']],
-    orderReveal: [['Space', 'Continue']],
-    act: [['Space', 'Continue']],
-    board: [['1–5', 'Category'], ['E M H', 'Difficulty']],
-    claim: [['← →', 'Stake'], ['1–9, 0=10', 'Stake'], ['Enter', 'Claim'], ['F', 'Fold']],
-    bet: [['B', 'Back'], ['D', 'Doubt'], ['P', 'Pass'], ['1–9, 0=10', 'Amount'], ['Enter', 'Confirm']],
-    answer: [['A–D', 'Lock answer']],
-    press: [['X', 'Press'], ['Space', 'Hold']],
-    reveal: [['Space', 'Continue']],
-    steal: [['← →', 'Bid amount'], ['1–4', 'That seat bids'], ['Enter', 'Sold'], ['N', 'No bids']],
-    stealAnswer: [['A–D', 'Lock answer']],
-    stealReveal: [['Space', 'Continue']],
-    settle: [['Space', 'Continue']],
-    finalIntro: [['Space', 'Continue']],
-    finalWager: [['← →', '±1'], ['↑ ↓', '±5'], ['Enter', 'Lock wager']],
-    finalAnswer: [['A–D', 'Lock answer']],
-    finalReveal: [['Space', 'Results']],
-    results: [['Enter', 'Play again'], ['N', 'New players']]
-  };
+  // ---------- marble flights ----------
 
-  function renderKeys() {
-    var list = (KEYS[game ? game.phase : 'setup'] || []).slice();
-    if (game) list.push(['Z', 'Undo']);
-    list.push(['Esc', 'Rules']);
-    $('keys').innerHTML = list.map(function (k) { return '<span>' + key(k[0]) + k[1] + '</span>'; }).join('');
+  function center(el) {
+    var r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function seatEl(id) { return document.querySelector('.seat[data-seat="' + id + '"]'); }
+  function jarEl() { return $('jar-glass') || $('banner'); }
+
+  function fly(fromEl, toEl, amount, color, wait) {
+    if (reduceMotion || !fromEl || !toEl || amount <= 0) return;
+    var a = center(fromEl), b = center(toEl);
+    var n = marbleCount(amount);
+    var size = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var m = document.createElement('div');
+        m.className = 'marble';
+        m.style.setProperty('--c', color);
+        $('fx').appendChild(m);
+        var jx = (Math.random() - 0.5) * 60, jy = (Math.random() - 0.5) * 24;
+        var lift = 140 + Math.random() * 90;
+        var frames = [];
+        for (var s = 0; s <= 12; s++) {
+          var k = s / 12;
+          var x = a.x + (b.x + jx - a.x) * k;
+          var y = a.y + (b.y + jy - a.y) * k - lift * 4 * k * (1 - k);
+          frames.push({ transform: 'translate(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px)', offset: k * 0.82 });
+        }
+        var ex = b.x + jx - size / 2, ey = b.y + jy - size / 2;
+        frames.push({ transform: 'translate(' + ex + 'px,' + (ey - 18) + 'px)', offset: 0.9 });
+        frames.push({ transform: 'translate(' + ex + 'px,' + ey + 'px)', offset: 0.96, opacity: 1 });
+        frames.push({ transform: 'translate(' + ex + 'px,' + ey + 'px)', offset: 1, opacity: 0 });
+        var anim = m.animate(frames, { duration: 820, delay: (wait || 0) + i * 55, easing: 'linear', fill: 'both' });
+        anim.onfinish = function () { m.remove(); };
+      })(i);
+    }
+  }
+
+  function winnersOf(t) {
+    return Object.keys(t.deltas).filter(function (k) { return t.deltas[k] > 0; })
+      .map(function (k) { return { id: +k, amount: t.deltas[k] }; });
+  }
+
+  // ---------- celebrations: big word, confetti, +N over each winner, sound ----------
+
+  function celebrate(word, wins, quiet) {
+    sfx(quiet ? 'coins' : 'win');
+    wins.forEach(function (w, i) {
+      var seat = seatEl(w.id);
+      if (!seat) return;
+      seat.classList.remove('win'); void seat.offsetWidth; seat.classList.add('win');
+      setTimeout(function () { seat.classList.remove('win'); }, 1800);
+      var r = seat.getBoundingClientRect();
+      var plus = document.createElement('div');
+      plus.className = 'plus';
+      plus.style.left = (r.left + r.width / 2) + 'px';
+      plus.style.top = r.top + 'px';
+      plus.style.setProperty('--c', seatOf(w.id).color);
+      plus.textContent = w.label || '+' + w.amount;
+      plus.style.animationDelay = (200 + i * 120) + 'ms';
+      $('fx').appendChild(plus);
+      setTimeout(function () { plus.remove(); }, 2600);
+    });
+    if (quiet || reduceMotion) return;
+    var big = document.createElement('div');
+    big.className = 'burst';
+    big.innerHTML = '<div class="rays"></div><div class="word">' + esc(word) + '</div>';
+    $('fx').appendChild(big);
+    setTimeout(function () { big.remove(); }, 1700);
+    var cols = ['#FF5D73', '#FFD23F', '#58B6F0', '#2FA35B', '#9A55D6', '#fff'];
+    var W = innerWidth, H = innerHeight;
+    for (var i = 0; i < 70; i++) {
+      var c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.background = cols[i % cols.length];
+      $('fx').appendChild(c);
+      var x0 = W / 2 + (Math.random() - 0.5) * 120, y0 = H * 0.42;
+      var ang = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 420;
+      var x1 = x0 + Math.cos(ang) * sp, y1 = y0 + Math.sin(ang) * sp * 0.6 - 120;
+      var anim = c.animate([
+        { transform: 'translate(' + x0 + 'px,' + y0 + 'px) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px) rotate(' + (Math.random() * 540) + 'deg)', opacity: 1, offset: 0.45 },
+        { transform: 'translate(' + (x1 + (Math.random() - 0.5) * 80) + 'px,' + (H + 40) + 'px) rotate(' + (Math.random() * 900) + 'deg)', opacity: 0.9 }
+      ], { duration: 1600 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' });
+      anim.onfinish = (function (el) { return function () { el.remove(); }; })(c);
+    }
+  }
+
+  // Tiny synth: no audio files. M mutes.
+  var audio = null;
+  var muted = false;
+  try { muted = localStorage.getItem('lockin-muted') === '1'; } catch (e) { /* ignore */ }
+  function tone(f, at, dur, type, vol) {
+    var a = audio, o = a.createOscillator(), gn = a.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(f, a.currentTime + at);
+    gn.gain.setValueAtTime(0.0001, a.currentTime + at);
+    gn.gain.exponentialRampToValueAtTime(vol || 0.08, a.currentTime + at + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + dur);
+    o.connect(gn); gn.connect(a.destination);
+    o.start(a.currentTime + at); o.stop(a.currentTime + at + dur + 0.02);
+  }
+  function sfx(kind) {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { return; }
+    if (kind === 'win') {
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.09, 0.22); });
+      tone(1319, 0.38, 0.5, 'triangle', 0.1);
+      for (var i = 0; i < 8; i++) tone(1800 + Math.random() * 1200, 0.5 + i * 0.06, 0.05, 'sine', 0.05);
+    } else if (kind === 'coins') {
+      for (var j = 0; j < 6; j++) tone(1600 + Math.random() * 1400, 0.15 + j * 0.06, 0.05, 'sine', 0.05);
+    } else if (kind === 'steal') {
+      tone(220, 0, 0.12, 'sawtooth', 0.06); tone(330, 0.1, 0.12, 'sawtooth', 0.06); tone(880, 0.2, 0.3, 'square', 0.07);
+    } else if (kind === 'wrong') {
+      tone(330, 0, 0.18, 'triangle', 0.09); tone(247, 0.18, 0.35, 'triangle', 0.09);
+    } else if (kind === 'tick') {
+      tone(1200, 0, 0.04, 'square', 0.04);
+    }
+  }
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem('lockin-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+    toast(muted ? 'Sound off. M turns it back on.' : 'Sound on.');
+  }
+
+  // Bets roll into the jar; payouts spill out to the winners; folds go to the host.
+  function flows(prev, next, action) {
+    var t = next.turn;
+    function color(id) { return SEATS[next.players[id].seat].color; }
+    switch (action.type) {
+      case 'claim': fly(seatEl(t.answerer), jarEl(), t.stake, color(t.answerer)); break;
+      case 'bet': {
+        var who = prev.turn.bettors[prev.turn.idx];
+        var b = t.bets[who];
+        if (b && !b.ghost && b.amount) fly(seatEl(who), jarEl(), b.amount, color(who));
+        break;
+      }
+      case 'fold': fly(seatEl(t.answerer), $('banner'), C.foldCost, color(t.answerer)); break;
+      case 'lockAnswer': case 'press':
+        if (next.phase === 'steal') { sfx('steal'); break; }
+        if (next.phase !== 'reveal') break;
+        Object.keys(t.deltas).forEach(function (k) {
+          if (t.deltas[k] > 0) fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(+k), t.deltas[k], color(+k), 150);
+        });
+        var wins = winnersOf(t);
+        if (t.right) celebrate('Right!', wins);
+        else if (wins.length) celebrate('Paid!', wins, true);
+        else sfx('wrong');
+        break;
+      case 'stealPick': sfx('tick'); break;
+      case 'stealLock': {
+        var s = t.steal, payees = s.winners.map(function (id) { return { id: id, amount: s.share }; });
+        payees.forEach(function (w) { fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(w.id), w.amount, color(w.id), 150); });
+        s.revived.forEach(function (id) { payees.push({ id: id, label: 'Back!' }); });
+        if (payees.length) celebrate('Stolen!', payees);
+        else sfx('wrong');
+        break;
+      }
+      case 'showResult':
+        if (action.solved) E.living(next).forEach(function (id) { fly($('banner'), seatEl(id), C.showPrize, color(id)); });
+        break;
+      case 'reviveChipIn': {
+        var gid = prev.revive.current;
+        E.living(prev).forEach(function (id) { fly(seatEl(id), seatEl(gid), next.revive.paid || 5, color(id)); });
+        break;
+      }
+    }
   }
 
   // ---------- stage ----------
 
-  function renderStage() {
-    var s = $('stage');
-    var fn = STAGES[game ? game.phase : 'setup'];
-    s.innerHTML = fn ? fn() : '';
-    var focus = s.querySelector('[data-autofocus]');
-    if (focus && document.activeElement !== focus) focus.focus();
+  function questionBlock(opts) {
+    var t = game.turn, q = E.question(t.qid);
+    var mult = C.payout[t.tier];
+    var win = t.stake ? ': win ' + t.stake * mult * (t.pressed ? 2 : 1) : ', pays ×' + mult;
+    var html = '<section class="card q' + (opts.small ? ' small' : '') + '">' +
+      '<div class="q-head"><span class="q-tag t-' + t.tier + '">' + esc(tierName(t.tier)) + esc(win) + '</span><span class="quiet">' + esc(t.cat) + '</span>' + (opts.extra || '') + '</div>' +
+      '<div class="q-text">' + esc(q.question) + '</div><div class="opts">';
+    q.options.forEach(function (o, i) {
+      var cls = 'opt';
+      if (opts.reveal) {
+        if (i === q.answer) cls += ' answer';
+        else if (i === t.option) cls += ' miss';
+      } else if (opts.steal && i === t.option) cls += ' miss';
+      else if (t.option === i) cls += ' locked';
+      var tag = opts.pick ? 'button type="button" data-k="' + letter(i) + '"' : 'div';
+      html += '<' + tag + ' class="' + cls + '"><span class="letter"><span>' + letter(i) + '</span></span>' + esc(o) + '</' + tag.split(' ')[0] + '>';
+    });
+    return html + '</div></section>';
   }
 
-  function questionCard(small) {
-    var t = game.turn;
-    var q = E.question(t.qid);
-    return '<div class="chips-tag"><span class="chip-tag">' + esc(t.category) + '</span><span class="chip-tag">' + TIER_LABEL[t.tier] + ' pays ' + CONFIG.odds[t.tier] + ' to 1</span></div>' +
-      '<div class="question' + (small ? ' small' : '') + '">' + esc(q.question) + '</div>';
+  function decidePanel(title, list, note) {
+    return '<section class="card decide"><div class="decide-head"><h2>' + title + '</h2>' + (note || '') + '</div>' +
+      '<div class="row">' + buttons(list) + '</div></section>';
   }
 
-  // opts: { clickable: bool, locked: idx, reveal: bool }
-  function optionsGrid(opts) {
+  function stageBoard() {
+    var g = game, t = g.turn;
+    var unlocked = g.board.unlocked ? g.board.unlocked.to : null;
+    var html = '<div class="board">';
+    g.board.cats.forEach(function (c, i) {
+      html += '<div class="cat' + (ui.armed === c ? ' armed' : '') + (c === unlocked ? ' new' : '') + '">' +
+        '<div class="cat-name">' + key(String(i + 1)) + esc(c) + '</div>';
+      C.tiers.forEach(function (tier) {
+        var open = E.tileOpen(g, c, tier);
+        var locked = open && t.haunt !== null && tier !== 'triple';
+        html += '<button type="button" class="tile t-' + tier + (open ? '' : ' taken') + (locked ? ' locked' : '') + '"' +
+          (open && !locked ? ' data-pick="' + i + '|' + tier + '"' : ' disabled') +
+          ' aria-label="' + esc(c + ', ' + tierName(tier) + (open ? ', pays ' + C.payout[tier] + ' times your bet' : ', taken')) + '">' +
+          '<span class="name">' + tierName(tier) + '</span>' +
+          '<span class="pays">' + (open ? 'pays ×' + C.payout[tier] : 'taken') + '</span></button>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+    var haunts = controls().filter(function (c) { return !c.hidden; });
+    if (haunts.length) html += '<div class="row">' + buttons(haunts) + '</div>';
+    return html;
+  }
+
+  function stageClaim() {
     var t = game.turn;
-    var q = E.question(t.qid);
-    var remaining = E.remainingOptions(game);
-    return '<div class="options' + (opts.big ? '' : ' compact') + '">' + q.options.map(function (text, i) {
-      var cls = 'option';
-      var badge = '';
-      var out = remaining.indexOf(i) === -1;
-      if (opts.reveal && i === opts.locked) {
-        cls += i === q.answer ? ' right' : ' wrong';
-        badge = i === q.answer ? '<span class="badge">✓ RIGHT</span>' : '<span class="badge">✗ WRONG</span>';
-      } else if (opts.showAnswer && i === q.answer) {
-        cls += ' right'; badge = '<span class="badge">✓ ANSWER</span>';
-      } else if (out) {
-        cls += ' out';
-      } else if (i === opts.locked) {
-        cls += ' locked'; badge = '<span class="badge">🔒 LOCKED</span>';
-      }
-      var tag = opts.clickable && !out ? 'button' : 'div';
-      var attrs = opts.clickable && !out ? ' data-act="option" data-i="' + i + '"' : '';
-      return '<' + tag + ' class="' + cls + '"' + attrs + '><span class="letter">' + LETTERS[i] + '</span><span>' + esc(text) + '</span>' + badge + '</' + tag + '>';
-    }).join('') + '</div>';
+    var list = controls();
+    var swap = list.filter(function (c) { return c.swap; });
+    return questionBlock({ extra: buttons(swap) }) + decidePanel(name(t.answerer) + ', how sure are you?', list.filter(function (c) { return !c.swap; }));
+  }
+
+  function stageBets() {
+    var g = game, t = g.turn, who = t.bettors[t.idx];
+    var list = controls();
+    var amounts = list.filter(function (c) { return c.amount; });
+    var moves = list.filter(function (c) { return !c.amount; });
+    var note = '';
+    if (P(who).ghost) {
+      note = '<p class="ghost-note">' + name(who) + ' is a ghost: no marbles move. A right call takes ' + C.ghostCallCredit + ' off ' + name(who) + '’s revive cost.</p>';
+    } else {
+      note = '<div class="amounts">Amount ' + amounts.map(function (c) { return button(c); }).join('') + '</div>';
+    }
+    var title = name(who) + ', back ' + name(t.answerer) + ' or doubt them?';
+    return questionBlock({ small: true }) + decidePanel(title, moves, note);
+  }
+
+  function stageAnswer() {
+    var t = game.turn;
+    return questionBlock({ pick: true }) +
+      '<section class="card decide"><h2>' + name(t.answerer) + ' says it out loud. Driver, press the letter.</h2></section>';
+  }
+
+  function stagePress() {
+    var t = game.turn;
+    var dt = E.doubtTotal(game);
+    var note = dt ? '<p class="ghost-note">Doubling down also doubles the ' + dt + ' doubted against ' + name(t.answerer) + '.</p>' : '';
+    return questionBlock({ small: true }) + decidePanel(name(t.answerer) + ' locked ' + letter(t.option) + '. Double down?', controls(), note);
+  }
+
+  function stageSteal() {
+    var g = game, t = g.turn, q = E.question(t.qid), s = t.steal;
+    var pop = '';
+    if (ui.stealPop !== t.qid) { ui.stealPop = t.qid; if (!reduceMotion) pop = '<div class="steal-pop" aria-hidden="true"><span>STEAL!</span></div>'; }
+    var rows = g.order.filter(function (id) { return id !== t.answerer; }).map(function (id) {
+      var p = P(id), can = E.canSteal(g, id), mine = s.picks[id];
+      var note = p.ghost ? 'free. Right brings you back' : can ? 'costs ' + C.stealJoin : 'needs ' + C.stealJoin + ' marbles';
+      var opts = [0, 1, 2, 3].filter(function (o) { return o !== t.option; }).map(function (o) {
+        return '<button type="button" class="pickopt' + (mine === o ? ' picked' : '') + '" data-steal="' + id + '|' + o + '"' + (can ? '' : ' disabled') +
+          ' aria-pressed="' + (mine === o) + '"><span class="letter"><span>' + letter(o) + '</span></span>' + esc(q.options[o]) + '</button>';
+      }).join('');
+      var pass = '<button type="button" class="pickopt pass' + (mine === undefined ? ' picked' : '') + '" data-steal="' + id + '|pass" aria-pressed="' + (mine === undefined) + '">Pass</button>';
+      return '<div class="steal-row' + (p.ghost ? ' ghost' : '') + '" style="--seat:' + seatOf(id).color + '">' + shapeOf(id, 30, p.ghost) +
+        '<div class="stealer"><b>' + name(id) + '</b><span class="quiet">' + note + '</span></div>' + opts + pass + '</div>';
+    }).join('');
+    var pot = s.pot + Object.keys(s.picks).filter(function (k) { return !P(+k).ghost; }).length * C.stealJoin;
+    return pop + questionBlock({ small: true, steal: true }) +
+      '<section class="card decide steal"><div class="decide-head"><h2>' + name(t.answerer) + ' said ' + letter(t.option) + ' and it’s wrong. Steal it!</h2>' +
+      '<p class="ghost-note">Right pickers split the pot: <b>' + pot + ' marbles</b> so far. Wrong pickers lose their ' + C.stealJoin + '.</p></div>' +
+      '<div class="steal-rows">' + rows + '</div><div class="row">' + buttons(controls()) + '</div></section>';
+  }
+
+  function ledger(t) {
+    var g = game, rows = [];
+    g.order.forEach(function (id) {
+      var d = t.deltas[id] || 0, credit = t.ghostCredits[id];
+      var why = id === t.answerer ? (t.folded ? 'fold' : 'claim') : (t.bets[id] ? (t.bets[id].move === 'back' ? 'Back' : t.bets[id].move === 'doubt' ? 'Doubt' : '') : '');
+      if (t.steal && t.steal.picks[id] !== undefined) why = (why ? why + ' + ' : '') + 'steal';
+      if (t.steal && t.steal.revived.indexOf(id) !== -1) { rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">stole it</span></span><span class="amt">back from the ghosts!</span></div>'); return; }
+      if (d) rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">' + why + '</span></span><span class="amt">' + signed(d) + '</span></div>');
+      else if (credit) rows.push('<div class="entry ghosty pop">' + shapeOf(id, 28, true) + '<span>' + name(id) + ' <span class="quiet">right call</span></span><span class="amt">−' + credit + ' revive</span></div>');
+    });
+    return rows.length ? '<div class="ledger">' + rows.join('') + '</div>' : '';
+  }
+
+  function stageReveal() {
+    var g = game, t = g.turn, q = E.question(t.qid);
+    var a = name(t.answerer);
+    var head;
+    if (t.folded) {
+      head = '<div class="verdict wrong pop"><div class="mark">–</div><div><h1>' + a + ' folds.</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b></p></div></div>';
+    } else if (t.right) {
+      head = '<div class="verdict right pop"><div class="mark">✓</div><div><h1>Right!</h1><p>' + esc(q.question) + '</p><p><b>' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' knew it.</p></div></div>';
+    } else {
+      var st = t.steal, stole = st && (st.winners.length || st.revived.length);
+      var who = st ? st.winners.concat(st.revived).map(name) : [];
+      var line = !st ? '' : stole ? '<p class="steal-line">' + who.join(' and ') + ' stole it' + (st.winners.length ? ': <b>+' + st.share + ' each</b>' : '') + '.</p>'
+        : '<p class="steal-line">Nobody stole it. Mr. Pickles keeps the pot.</p>';
+      head = '<div class="verdict ' + (stole ? 'right' : 'wrong') + ' pop"><div class="mark">' + (stole ? '✓' : '✗') + '</div><div><h1>' + (stole ? 'Stolen!' : 'Wrong!') + '</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' said ' + letter(t.option) + '.</p>' + line + '</div></div>';
+    }
+    var ghostsNow = (t.newGhosts || []).map(function (id) {
+      return '<div class="speech pop"><span class="by">Mr. Pickles</span>' + name(id) + ' is out of marbles. ' + name(id) + ' stays with us… for now.</div>';
+    }).join('');
+    var fact = q.note ? '<p class="quiet">' + esc(q.note) + '</p>' : '';
+    return '<section class="card decide">' + head + fact + ledger(t) + '</section>' + ghostsNow +
+      '<div class="row">' + buttons(controls()) + '</div>';
+  }
+
+  function stagePuzzle(qid, revealed, result, prompt) {
+    var q = E.question(qid);
+    var res = '';
+    if (result) res = '<p class="speech pop">' + result + '</p>';
+    return '<section class="card beat"><div class="beat-inner">' +
+      '<p class="quiet" style="font-size:var(--t-1);margin:0">' + prompt + '</p>' +
+      '<div class="rebus" role="img" aria-label="Rebus puzzle">' + esc(q.puzzle) + '</div>' +
+      (revealed ? '<div class="rebus-answer pop">' + esc(q.answer) + '</div>' : '') + res +
+      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
+  }
+
+  function stageShow() {
+    var s = game.show;
+    var result = s.solved === true ? 'Solved! Everyone alive wins ' + C.showPrize + ' marbles, and the audience loves it.' :
+      s.solved === false ? 'Missed. The audience groans.' : '';
+    return stagePuzzle(s.qid, s.revealed, result, 'Emoji rebus. Say the word or phrase it spells.');
+  }
+
+  function beat(art, speaker, line, extra) {
+    return '<section class="beat"><div class="beat-inner host">' + art +
+      '<div class="speech pop"><span class="by">' + speaker + '</span>' + line + '</div>' + (extra || '') +
+      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
+  }
+
+  function stageTitle() {
+    var g = game;
+    var cast = g.order.map(function (id) { return '<span>' + shapeOf(id, 36) + name(id) + '</span>'; }).join('');
+    return '<section class="beat"><div class="beat-inner title-card">' +
+      '<h1 class="show">Are We Home Yet?</h1><div class="ep">Episode 1: The Long Way Home</div>' +
+      '<div class="starring">' + cast + '</div>' +
+      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
+  }
+
+  function stagePlace() {
+    var g = game, last = g.set === C.sets - 1;
+    var line = last ? 'Last stop before ' + esc(g.home) + '. Get the ratings up to ' + g.starsTarget + ' Gold Stars or the finale won’t air.' :
+      C.turnsPerSet + ' claims and one show round. Fewest marbles at the end becomes a ghost.';
+    return '<section class="beat"><div class="beat-inner place-card">' +
+      '<h1 class="pop">' + esc(g.places[g.set]) + '</h1><p class="note">Stop ' + (g.set + 1) + ' of ' + C.sets + '. ' + line + '</p>' +
+      '<div class="map-wrap">' + Art.map(g.places, g.home, g.set) + '</div>' +
+      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
+  }
+
+  function stageCheckpoint() {
+    var g = game, cp = g.checkpoint, line, extra = '';
+    if (cp.last !== null) {
+      var low = P(cp.last).marbles;
+      line = name(cp.last) + ' has the fewest marbles, ' + low + '. ' + name(cp.last) + ' stays with us… for now.';
+      if (cp.tied) extra = '<p class="note">' + cp.tied.map(name).join(' and ') + ' tied, so a coin flip chose.</p>';
+    } else {
+      line = 'Only one of you is still alive, so nobody new turns into a ghost.';
+    }
+    if (cp.waiting.length) extra += '<p class="note">Next: the group decides whether to bring back ' + cp.waiting.map(name).join(' and ') + '.</p>';
+    return beat(Art.pickles('sly'), 'Mr. Pickles', line, extra);
+  }
+
+  function stageRevive() {
+    var g = game, r = g.revive, gid = r.current;
+    if (r.mode === 'rebus') {
+      var res = r.result === 'solved' ? name(gid) + ' is back with ' + P(gid).marbles + ' marbles!' :
+        r.result === 'missed' ? name(gid) + ' stays a ghost ' + (g.set >= C.sets - 2 ? 'for the last stop.' : 'until the next checkpoint.') : '';
+      return stagePuzzle(r.qid, r.revealed, res, 'Free rebus for ' + name(gid) + '. Everyone shouts; the driver marks it.');
+    }
+    var cost = E.reviveCost(g, gid), base = C.reviveCost;
+    var off = base - cost;
+    var line = 'Bringing ' + name(gid) + ' back costs ' + cost + ' marbles' + (off ? ' (' + name(gid) + '’s right calls took ' + off + ' off)' : '') + '.';
+    if (r.result === 'paid') line = name(gid) + ' is back with ' + P(gid).marbles + ' marbles!';
+    if (r.result === 'skipped') line = name(gid) + ' stays a ghost ' + (g.set >= C.sets - 2 ? 'for the last stop.' : 'until the next checkpoint.');
+    return beat(Art.pickles(r.result === 'paid' ? 'grin' : 'sly'), 'Mr. Pickles', line);
+  }
+
+  function stageFinale() {
+    var g = game, aired = g.stars >= g.starsTarget;
+    var alive = E.living(g), gone = E.ghosts(g);
+    var line = aired ?
+      g.stars + ' Gold Stars! Roll the finale! ' + (alive.length ? alive.map(name).join(', ') + ' ride home to ' + esc(g.home) + '.' : '') :
+      'Only ' + g.stars + ' of ' + g.starsTarget + ' Gold Stars. No finale today, kids. Same time tomorrow?';
+    var extra = gone.length ? '<p class="note">' + gone.map(name).join(' and ') + (gone.length > 1 ? ' stay' : ' stays') + ' in the cartoon.</p>' : '';
+    return beat(Art.pickles(aired ? 'grin' : 'sly'), 'Mr. Pickles', line, extra);
+  }
+
+  function stageResults() {
+    var g = game, aired = g.stars >= g.starsTarget;
+    var rows = E.standings(g).map(function (id, i) {
+      var p = P(id);
+      var note = p.ghost ? 'stays in the cartoon' : aired ? 'home' : 'still on the show';
+      return '<div class="entry' + (p.ghost ? ' ghosty' : '') + ' pop" style="animation-delay:' + i * 120 + 'ms">' + shapeOf(id, 36, p.ghost) +
+        '<span><b>' + name(id) + '</b> <span class="quiet">' + note + '</span></span><span class="amt">' + p.marbles + '</span></div>';
+    }).join('');
+    var top = E.standings(g)[0];
+    var head = P(top).ghost ? 'Nobody made it out.' : name(top) + ' wins the episode';
+    return '<section class="card decide"><div class="verdict right"><div class="mark">' + Art.star(64) + '</div><div><h1>' + head + '</h1>' +
+      '<p>' + (aired ? 'The finale aired with ' + g.stars + ' Gold Stars.' : 'The ratings fell short: ' + g.stars + ' of ' + g.starsTarget + ' Gold Stars.') + '</p></div></div>' +
+      '<div class="ledger" style="grid-template-columns:1fr">' + rows + '</div>' +
+      '<div class="row">' + buttons(controls()) + '</div></section>';
+  }
+
+  function stageSetup() {
+    var saved = loadSaved();
+    var names = ui.prefill || ['', '', '', ''];
+    var rows = SEATS.map(function (s, i) {
+      return '<label class="name-row">' + Art.shape(s.shape, s.color, 40) +
+        '<input name="p' + i + '" maxlength="14" autocomplete="off" placeholder="' + (i < 2 ? 'Player ' + (i + 1) : 'Player ' + (i + 1) + ' (optional)') + '" value="' + esc(names[i] || '') + '" aria-label="' + s.label + ' player name"></label>';
+    }).join('');
+    return '<section class="setup"><form id="setup" class="card" autocomplete="off">' +
+      '<h1>Who’s on the show?</h1><p class="quiet">2 to 4 players. One person drives; everyone watches this screen.</p>' + rows +
+      (ui.error ? '<div class="error" role="alert">' + esc(ui.error) + '</div>' : '') +
+      '<div class="row"><button class="btn go wide big" type="submit"><span class="main">Start the episode</span><span class="sub">turn order is random</span></button>' +
+      (saved && saved.game && saved.game.phase !== 'results' ? '<button class="btn big" type="button" id="resume"><span class="main">Resume</span><span class="sub">the unfinished episode</span></button>' : '') +
+      '</div></form></section>';
   }
 
   var STAGES = {
-    setup: function () {
-      var names = savedNames();
-      var saved = loadSaved();
-      var resume = saved && saved.phase !== 'results'
-        ? '<button class="btn" data-act="resume">Resume the saved game (' + saved.players.map(function (p) { return esc(p.name); }).join(', ') + ')</button>' : '';
-      var fields = SEATS.map(function (s, i) {
-        return '<div class="name-field">' + shape(i, '2.4rem') + '<label for="name' + i + '">' + s.label + '</label>' +
-          '<input id="name' + i + '" maxlength="14" autocomplete="off" placeholder="Player ' + (i + 1) + (i >= 2 ? ' (optional)' : '') + '" value="' + esc(names[i] || '') + '"' + (i === 0 ? ' data-autofocus' : '') + '></div>';
-      }).join('');
-      return '<div class="title">LOCK-IN</div>' +
-        '<div class="subtitle">Bet that you know it before you say it. Everyone else bets on whether you really do.</div>' +
-        '<div class="setup-grid">' + fields + '</div>' +
-        '<div class="row"><button class="btn primary big" data-act="start">' + key('Enter') + ' Start</button>' + resume + '</div>';
+    title: stageTitle,
+    host: function () {
+      return beat(Art.pickles('grin'), 'Mr. Pickles', 'Welcome back to Are We Home Yet? Our kids are heading home today. Bet big, keep the audience gasping, and maybe they’ll get there!');
     },
-
-    order: function () {
-      var q = E.question(game.guess.qid);
-      var rows = game.players.map(function (p, i) {
-        return '<div class="rankrow">' + shape(p.seat, '2rem') + '<span class="nm">' + esc(p.name) + '</span>' +
-          '<input class="guess-input" inputmode="decimal" data-guess="' + p.id + '" value="' + esc(ui.guesses[p.id] || '') + '"' + (i === 0 ? ' data-autofocus' : '') + ' aria-label="' + esc(p.name) + '’s guess"></div>';
-      }).join('');
-      return '<div class="label">Closest guess goes first</div>' +
-        '<div class="question">' + esc(q.question) + '</div>' +
-        '<div class="ranklist">' + rows + '</div>' +
-        '<div class="row"><button class="btn primary" data-act="guesses">' + key('Enter') + ' Lock guesses</button>' +
-        '<button class="btn" data-act="roll">' + key('Ctrl R') + ' Roll dice instead</button></div>';
+    map: function () {
+      var g = game;
+      return '<section class="beat"><div class="map-beat">' +
+        '<div class="map-say">' + Art.scroll() + '<p class="speech pop"><span class="by">Captain Scroll</span>Three stops, then home! ' +
+        g.places.map(esc).join(', ') + ', then ' + esc(g.home) + '!</p></div>' +
+        '<div class="map-wrap">' + Art.map(g.places, g.home, -1) + '</div>' +
+        '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
     },
-
-    orderReveal: function () {
-      var g = game.guess;
-      var head, rows;
-      if (g.rolled) {
-        head = '<div class="label">Dice roll</div>';
-        rows = g.ranked.map(function (id, i) {
-          return '<div class="rankrow"><span class="pos">' + (i + 1) + '</span>' + shape(P(id).seat, '2rem') + '<span class="nm">' + nameOf(id) + '</span><span class="big">⚀ ' + g.rolls[id] + '</span></div>';
-        }).join('');
-      } else {
-        var q = E.question(g.qid);
-        head = '<div class="question small">' + esc(q.question) + '</div><div class="label">The answer</div><div class="hero" style="font-size:3.5rem">' + q.answer + (q.unit ? ' ' + esc(q.unit) : '') + '</div>';
-        rows = g.ranked.map(function (id, i) {
-          var off = Math.abs(g.values[id] - q.answer);
-          return '<div class="rankrow"><span class="pos">' + (i + 1) + '</span>' + shape(P(id).seat, '2rem') + '<span class="nm">' + nameOf(id) + '</span><span class="val">guessed ' + g.values[id] + ' · off by ' + +off.toFixed(2) + '</span></div>';
-        }).join('');
-      }
-      return head + '<div class="ranklist">' + rows + '</div>' + continueBtn();
-    },
-
-    act: function () {
-      var st = E.standings(game);
-      var rows = game.act === 0 ? '' : '<div class="ranklist">' + st.map(function (id, i) {
-        return '<div class="rankrow"><span class="pos">' + (i + 1) + '</span>' + shape(P(id).seat, '2rem') + '<span class="nm">' + nameOf(id) + '</span><span class="big">' + P(id).chips + '</span></div>';
-      }).join('') + '</div>';
-      return '<div class="label">Act ' + (game.act + 1) + ' of 2</div>' +
-        '<div class="title">' + (game.act === 0 ? 'The board' : 'Stakes double') + '</div>' +
-        '<div class="subtitle">' + (game.act === 0
-          ? 'Pick a tile, claim you know it or fold, and let everyone else bet on you. Each player must take at least one Hard tile per act.'
-          : 'A fresh board. The minimum stake is now ' + E.minStake(game) + ', and turn order runs the other way.') + '</div>' +
-        rows + continueBtn();
-    },
-
-    board: function () {
-      var t = game.turn;
-      var mustHard = E.mustTakeHard(game, t.answerer);
-      var cols = game.board.categories.map(function (c, ci) {
-        var used = game.board.used[c];
-        var tiles = CONFIG.tiers.map(function (tier) {
-          var gone = used[tier];
-          var blocked = !gone && mustHard && tier !== 'hard';
-          return '<button class="tile ' + tier + (blocked ? ' blocked' : '') + '" data-act="tile" data-c="' + ci + '" data-t="' + tier + '"' + (gone ? ' disabled' : '') + '>' +
-            '<span class="tier">' + (gone ? '—' : TIER_LABEL[tier]) + '</span><span class="odds">' + (gone ? 'used' : CONFIG.odds[tier] + ' to 1') + '</span></button>';
-        }).join('');
-        return '<div class="board-col' + (ui.col === ci ? ' sel' : '') + '"><div class="board-cat">' + key(ci + 1) + esc(c) + '</div>' + tiles + '</div>';
-      }).join('');
-      return '<div class="board">' + cols + '</div>' +
-        (game.jackpot > 0 ? '<div class="label">A right answer on any Hard tile also wins the jackpot of ' + game.jackpot + '.</div>' : '');
-    },
-
-    claim: function () {
-      var r = E.stakeRange(game);
-      if (ui.stake === null) ui.stake = r.min;
-      var odds = CONFIG.odds[game.turn.tier];
-      return questionCard() + optionsGrid({}) +
-        '<div class="panel"><div class="panel-title">Stake ' + r.min + ' to ' + r.max + '</div>' +
-        '<div class="panel-row">' +
-        stepper('stake', ui.stake, 'stake') +
-        '<div class="pays"><span>Right <b>+' + odds * ui.stake + '</b></span><span>Wrong <b>−' + ui.stake + '</b></span></div>' +
-        '<button class="btn primary big" data-act="claim">' + key('Enter') + ' Claim it</button>' +
-        '<button class="btn" data-act="fold">' + key('F') + ' Fold (costs ' + E.minStake(game) + ')</button>' +
-        '</div></div>';
-    },
-
-    bet: function () {
-      var t = game.turn;
-      var id = t.bettors[t.betIdx];
-      var lim = E.betLimits(game, id);
-      var odds = CONFIG.odds[t.tier];
-      var max = ui.move === 'doubt' ? lim.doubt : lim.back;
-      var amt = ui.amount === null ? Math.min(1, max) : Math.min(ui.amount, max);
-      var pays = '';
-      if (ui.move === 'back') pays = '<span>If right <b>+' + odds * amt + '</b></span><span>If wrong <b>−' + amt + '</b></span>';
-      if (ui.move === 'doubt') pays = '<span>If wrong <b>+' + amt + '</b></span><span>If right <b>−' + odds * amt + '</b></span>';
-      return questionCard(true) + optionsGrid({}) +
-        '<div class="panel">' +
-        '<div class="panel-title">' + nameOf(id) + ' bets on ' + nameOf(t.answerer) + ', who staked ' + t.stake + '</div>' +
-        '<div class="panel-row">' +
-        '<button class="btn' + (ui.move === 'back' ? ' on' : '') + '" data-act="move" data-m="back"' + (lim.back < 1 ? ' disabled' : '') + '>' + key('B') + ' ▲ Back</button>' +
-        '<button class="btn' + (ui.move === 'doubt' ? ' on' : '') + '" data-act="move" data-m="doubt"' + (lim.doubt < 1 ? ' disabled' : '') + '>' + key('D') + ' ▼ Doubt</button>' +
-        '<button class="btn" data-act="move" data-m="pass">' + key('P') + ' – Pass</button></div>' +
-        '<div class="panel-row">' +
-        (ui.move ? stepper('amt', amt, 'amount') + '<div class="pays">' + pays + '</div>' +
-          '<button class="btn primary" data-act="bet">' + key('Enter') + ' Confirm</button>'
-          : '<div class="label">Back up to ' + lim.back + ', Doubt up to ' + lim.doubt + (lim.doubt < t.stake ? ' (Doubts are capped so you can always pay the odds)' : '') + '</div>') +
-        '</div></div>';
-    },
-
-    answer: function () {
-      return questionCard() + optionsGrid({ clickable: true, big: true }) +
-        '<div class="label">Type the letter ' + nameOf(game.turn.answerer) + ' says. It locks without showing right or wrong.</div>';
-    },
-
-    press: function () {
-      var t = game.turn;
-      var can = E.canPress(game);
-      var odds = CONFIG.odds[t.tier];
-      var dt = E.doubtTotal(game);
-      return questionCard(true) + optionsGrid({ locked: t.locked }) +
-        '<div class="row" style="gap:2.5rem">' +
-        '<div class="col"><div class="label">Doubts that would double</div><div class="hero">' + dt + '</div></div>' +
-        '<div class="col"><button class="btn primary big" data-act="press"' + (can ? '' : ' disabled') + '>' + key('X') + ' Press</button>' +
-        '<div class="pays"><span>Right <b>+' + odds * 2 * (t.stake + dt) + '</b></span><span>Wrong <b>−' + 2 * (t.stake + dt) + '</b></span></div>' +
-        (can ? '' : '<div class="label">Not enough chips to cover a Press.</div>') + '</div>' +
-        '<div class="col"><button class="btn big" data-act="hold">' + key('Space') + ' Hold</button>' +
-        '<div class="pays"><span>Right <b>+' + odds * (t.stake + dt) + '</b></span><span>Wrong <b>−' + (t.stake + dt) + '</b></span></div></div>' +
-        '</div>';
-    },
-
-    reveal: function () {
-      var t = game.turn;
-      return questionCard(true) + optionsGrid({ locked: t.locked, reveal: true }) +
-        '<div class="log">' + t.log.map(esc).join('<br>') + '</div>' + continueBtn();
-    },
-
-    steal: function () {
-      var t = game.turn;
-      var el = E.stealEligible(game);
-      var opener = E.stealOpener(game);
-      var order = railOrder();
-      var top = t.steal.top;
-      var bid = stealBid();
-      var bidders = el.map(function (id) {
-        var ok = P(id).chips >= bid;
-        return '<button class="btn bidder" data-act="bidder" data-p="' + id + '"' + (ok ? '' : ' disabled title="Not enough chips"') + '>' +
-          key(order.indexOf(id) + 1) + shape(P(id).seat) + nameOf(id) + ' bids ' + bid + '</button>';
-      }).join('');
-      return questionCard(true) + optionsGrid({}) +
-        '<div class="auction">' +
-        '<div class="stat"><div class="panel-title">Pot</div><div class="hero">' + t.pot + '</div></div>' +
-        '<div class="stat top"' + (top ? ' style="border-color:' + colorOf(top.player) + '"' : '') + '><div class="panel-title">Top bid</div>' +
-        (top ? '<div class="hero">' + top.amount + '</div><div class="who">' + shape(P(top.player).seat) + nameOf(top.player) + '</div>'
-             : '<div class="hero" style="color:var(--spent)">—</div><div class="label">' + (opener !== null ? nameOf(opener) + ' (fewest chips) opens' : '') + '</div>') +
-        '</div>' +
-        '<div class="panel"><div class="panel-title">Next bid</div>' +
-        stepper('bid', bid, 'bid') +
-        '<div class="pays"><span>Right <b>' + signed(t.pot - bid) + '</b> (wins ' + t.pot + ', pays ' + bid + ')</span><span>Wrong <b>\u2212' + bid + '</b></span></div>' +
-        (bid >= t.pot ? '<div class="label">A bid of ' + bid + ' can\u2019t make money on a pot of ' + t.pot + '.</div>' : '') +
-        '<div class="bidders">' + bidders + '</div>' +
-        '<div class="panel-row">' + (top ? '<button class="btn primary" data-act="sold">' + key('Enter') + ' Sold to ' + nameOf(top.player) + ' for ' + top.amount + '</button>' : '<button class="btn" data-act="nobids">' + key('N') + ' No bids</button>') + '</div>' +
-        '</div></div>';
-    },
-
-    stealAnswer: function () {
-      return questionCard(true) + optionsGrid({ clickable: true }) +
-        '<div class="label">' + nameOf(game.turn.steal.winner) + ' paid ' + game.turn.steal.top.amount + ' for this. Type the letter they say.</div>';
-    },
-
-    stealReveal: function () {
-      var t = game.turn;
-      return questionCard(true) + optionsGrid({ locked: t.steal.pick, reveal: true }) +
-        '<div class="log">' + esc(t.log[t.log.length - 1]) + '</div>' + continueBtn();
-    },
-
-    settle: function () {
-      var t = game.turn;
-      return questionCard(true) + optionsGrid({ showAnswer: true }) +
-        '<div class="log">' + esc(t.log[t.log.length - 1]) + '</div>' + continueBtn();
-    },
-
-    finalIntro: function () {
-      var q = E.question(game.final.qid);
-      void q;
-      return '<div class="title">Final wager</div>' +
-        '<div class="subtitle">Everyone answers the same last question. First, each player wagers any amount up to all their chips, from last place to first, so the leader decides last. Then the question appears and each player quietly tells the driver their answer.</div>' +
-        standingsList() + continueBtn();
-    },
-
-    finalWager: function () {
-      var f = game.final;
-      var id = f.order[f.idx];
-      var max = P(id).chips;
-      if (ui.wager === null) ui.wager = 0;
-      return '<div class="panel"><div class="panel-title">' + nameOf(id) + ' wagers, from ' + max + (max === 1 ? ' chip' : ' chips') + '</div>' +
-        stepper('wager', ui.wager, 'wager') +
-        '<div class="panel-row">' +
-        '<button class="btn" data-act="wager-set" data-v="0">None</button>' +
-        '<button class="btn" data-act="wager-set" data-v="' + Math.floor(max / 2) + '">Half (' + Math.floor(max / 2) + ')</button>' +
-        '<button class="btn" data-act="wager-set" data-v="' + max + '">All in (' + max + ')</button>' +
-        '<button class="btn primary big" data-act="wager">' + key('Enter') + ' Lock wager</button>' +
-        '</div></div>' + standingsList();
-    },
-
-    finalAnswer: function () {
-      var q = E.question(game.final.qid);
-      return '<div class="question">' + esc(q.question) + '</div>' +
-        '<div class="options">' + q.options.map(function (text, i) {
-          return '<button class="option" data-act="option" data-i="' + i + '"><span class="letter">' + LETTERS[i] + '</span><span>' + esc(text) + '</span></button>';
-        }).join('') + '</div>';
-    },
-
-    finalReveal: function () {
-      var q = E.question(game.final.qid);
-      return '<div class="question small">' + esc(q.question) + '</div>' +
-        '<div class="options">' + q.options.map(function (text, i) {
-          var who = game.final.order.filter(function (id) { return game.final.answers[id] === i; })
-            .map(function (id) { return shape(P(id).seat, '1.4rem'); }).join('');
-          return '<div class="option' + (i === q.answer ? ' right' : '') + '"><span class="letter">' + LETTERS[i] + '</span><span>' + esc(text) + '</span><span class="badge">' + who + '</span></div>';
-        }).join('') + '</div>' + (q.note ? '<div class="label">' + esc(q.note) + '</div>' : '') + continueBtn();
-    },
-
-    results: function () {
-      var st = E.standings(game);
-      var heights = [7, 5.5, 4, 3];
-      var podiumOrder = st.length >= 3 ? [st[1], st[0], st[2]].concat(st.slice(3)) : st;
-      var podium = podiumOrder.map(function (id) {
-        var place = st.indexOf(id);
-        var p = P(id);
-        return '<div class="place">' + shape(p.seat, '3rem') + '<b style="font-size:1.6rem">' + esc(p.name) + '</b>' +
-          '<div class="label">' + E.score(game, id) + ' points' + (p.loans ? ' (' + p.chips + ' − ' + p.loans + ' loan)' : '') + '</div>' +
-          '<div class="block" style="height:' + heights[place] + 'rem;background:' + colorOf(id) + '">' + (place + 1) + '</div></div>';
-      }).join('');
-      return '<div class="podium">' + podium + '</div><div class="awards">' + awards() + '</div>' +
-        '<div class="row"><button class="btn primary big" data-act="again">' + key('Enter') + ' Play again</button><button class="btn" data-act="newplayers">' + key('N') + ' New players</button></div>';
-    }
+    place: stagePlace, board: stageBoard, claim: stageClaim, bets: stageBets, answer: stageAnswer,
+    press: stagePress, steal: stageSteal, reveal: stageReveal, show: stageShow, checkpoint: stageCheckpoint, revive: stageRevive,
+    finale: stageFinale, results: stageResults
   };
 
-  function awards() {
-    var ps = game.players.slice();
-    function best(field, label, fmt) {
-      var top = ps.slice().sort(function (a, b) { return b[field] - a[field]; })[0];
-      if (!top || top[field] <= 0) return '';
-      return '<div class="award"><b>' + label + '</b>' + esc(top.name) + ' · ' + fmt(top[field]) + '</div>';
+  var STORY = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results', 'show'];
+  // Story beats play over the pixel landscape; play happens on open sky.
+  var SCENE = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results'];
+
+  var drawnScene = null;
+  function backdrop(kind) {
+    if (drawnScene === kind) return;
+    drawnScene = kind;
+    Art.scene($('bg'), { pickles: kind === 'splash', seed: 7 });
+  }
+
+  function renderSplash() {
+    var el = $('splash');
+    if (!ui.splash) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'splash';
+      el.type = 'button';
+      el.className = 'splash-screen';
+      el.setAttribute('aria-label', 'Start: press any key');
+      el.innerHTML = '<div class="logo"><h1>Are We<br>Home Yet?</h1><div class="tag">a game show you can’t leave</div></div>' +
+        '<div class="press">Press any key</div>';
+      document.body.appendChild(el);
+      el.focus();
     }
-    return best('bestTurn', 'Biggest turn', function (v) { return '+' + v; }) +
-      best('stealsWon', 'Master thief', function (v) { return v + ' steal' + (v > 1 ? 's' : ''); }) +
-      best('doubtWins', 'Sharpest doubter', function (v) { return v + ' right Doubt' + (v > 1 ? 's' : ''); });
   }
 
-  function standingsList() {
-    var f = game.final;
-    return '<div class="ranklist">' + E.standings(game).map(function (id, i) {
-      var w = f && f.wagers[id] !== undefined ? '<span class="val">wagers ' + f.wagers[id] + '</span>' : '';
-      return '<div class="rankrow"><span class="pos">' + (i + 1) + '</span>' + shape(P(id).seat, '2rem') + '<span class="nm">' + nameOf(id) + '</span>' + w + '<span class="big">' + P(id).chips + '</span></div>';
-    }).join('') + '</div>';
+  function leaveSplash() {
+    ui.splash = false;
+    render();
   }
 
-  // A number with − and + buttons. `name` picks the click actions (name- and name+).
-  function stepper(name, value, label) {
-    return '<div class="stepper"><button class="btn step" data-act="' + name + '-" aria-label="Lower ' + label + '">−</button>' +
-      '<div class="value">' + value + '</div>' +
-      '<button class="btn step" data-act="' + name + '+" aria-label="Raise ' + label + '">+</button></div>';
-  }
-
-  // The next bid offered in the steal: one more than the top bid unless the
-  // driver has stepped it higher.
-  function stealBid() {
-    var top = game.turn.steal.top;
-    var floor = top ? top.amount + 1 : 1;
-    if (ui.bid === null || ui.bid < floor) ui.bid = floor;
-    return ui.bid;
-  }
-
-  function continueBtn() {
-    return '<button class="btn primary" data-act="continue">' + key('Space') + ' Continue</button>';
+  function renderKeys() {
+    var el = $('keys');
+    if (!game) { el.innerHTML = ''; return; }
+    var list = controls();
+    var phase = game.phase, extra = [];
+    if (phase === 'board') extra.push('<span>' + key('1') + '–' + key(String(game.board.cats.length)) + ' category, then ' + key('S') + key('D') + key('T') + '</span>');
+    if (phase === 'answer') extra.push('<span>' + key('A') + '–' + key('D') + ' lock the answer</span>');
+    el.innerHTML = extra.join('') + list.filter(function (c) { return !c.hidden && !c.amount; }).map(function (c) {
+      return '<span>' + key(c.k) + ' ' + esc(c.label) + '</span>';
+    }).join('') + '<span>' + key('Z') + ' undo</span><span>' + key('?') + ' rules and keys</span>';
   }
 
   function render() {
+    document.body.dataset.phase = ui.splash ? 'splash' : game ? game.phase : 'setup';
+    var sceneOn = ui.splash || !game || SCENE.indexOf(game.phase) !== -1;
+    document.body.classList.toggle('scene', sceneOn);
+    if (sceneOn) backdrop(ui.splash ? 'splash' : 'story');
+    renderSplash();
+    var app = $('app');
+    app.hidden = ui.splash;
+    if (ui.splash) return;
+    app.classList.toggle('story', !game || STORY.indexOf(game.phase) !== -1);
     renderBanner();
-    renderStage();
-    renderRail();
+    $('stage').innerHTML = game ? STAGES[game.phase]() : stageSetup();
+    renderSeats();
+    renderJar();
     renderKeys();
-    animateCounts();
+    if (!game) {
+      var first = document.querySelector('#setup input');
+      if (first && document.activeElement === document.body) first.focus();
+    }
   }
 
-  // ---------- actions shared by keys and clicks ----------
-
-  function readNames() {
-    return SEATS.map(function (s, i) { var el = $('name' + i); return el ? el.value.trim() : ''; }).filter(Boolean);
-  }
-
-  function submitGuesses() {
-    var vals = {};
-    var missing = null;
-    game.players.forEach(function (p) {
-      var raw = (ui.guesses[p.id] || '').replace(/,/g, '');
-      var v = parseFloat(raw);
-      if (isNaN(v) && missing === null) missing = p.name;
-      vals[p.id] = v;
-    });
-    if (missing !== null) { toast(missing + ' still needs a guess.'); return; }
-    dispatch({ type: 'submitGuesses', values: vals });
-  }
-
-  function pickTier(tier) {
-    if (ui.col === null) { toast('Pick a category first (1–5).'); return; }
-    dispatch({ type: 'pickTile', category: game.board.categories[ui.col], tier: tier });
-  }
-
-  function setStake(v) {
-    var r = E.stakeRange(game);
-    ui.stake = Math.max(r.min, Math.min(r.max, v));
-    render();
-  }
-
-  function setMove(m) {
-    if (m === 'pass') { dispatch({ type: 'bet', move: 'pass' }); return; }
-    var lim = E.betLimits(game, game.turn.bettors[game.turn.betIdx]);
-    if (lim[m] < 1) { toast('Not enough chips to ' + (m === 'back' ? 'Back' : 'Doubt') + '.'); return; }
-    ui.move = m;
-    if (ui.amount === null) ui.amount = 1;
-    ui.amount = Math.min(ui.amount, lim[m]);
-    render();
-  }
-
-  function setAmount(v) {
-    if (!ui.move) { toast('Choose Back or Doubt first.'); return; }
-    var lim = E.betLimits(game, game.turn.bettors[game.turn.betIdx]);
-    ui.amount = Math.max(1, Math.min(lim[ui.move], v));
-    render();
-  }
-
-  function confirmBet() {
-    if (!ui.move) { toast('Choose Back, Doubt or Pass.'); return; }
-    dispatch({ type: 'bet', move: ui.move, amount: ui.amount });
-  }
-
-  function setBid(v) {
-    var top = game.turn.steal.top;
-    var floor = top ? top.amount + 1 : 1;
-    ui.bid = Math.max(floor, v);
-    render();
-  }
-
-  function placeBid(id) {
-    if (E.stealEligible(game).indexOf(id) === -1) { toast(P(id).name + ' can’t bid in this steal.'); return; }
-    var amount = stealBid();
-    ui.bid = null;
-    dispatch({ type: 'bid', player: id, amount: amount });
-  }
-
-  function sell() {
-    if (game.turn.steal.top) dispatch({ type: 'sold' });
-    else toast('No bids yet. Press a bidder’s number, or N for no bids.');
-  }
-
-  function optionPicked(i) {
-    var ph = game.phase;
-    if (ph === 'answer') dispatch({ type: 'lockAnswer', option: i });
-    else if (ph === 'stealAnswer') dispatch({ type: 'stealAnswer', option: i });
-    else if (ph === 'finalAnswer') dispatch({ type: 'finalAnswer', option: i });
-  }
-
-  function setWager(v) {
-    var id = game.final.order[game.final.idx];
-    ui.wager = Math.max(0, Math.min(P(id).chips, v));
-    render();
-  }
-
-  function lockWager() {
-    var v = ui.wager || 0;
-    ui.wager = null;
-    dispatch({ type: 'wager', amount: v });
-  }
-
-  // ---------- rules sheet ----------
+  // ---------- help ----------
 
   function showHelp() {
     var o = $('overlay');
-    if (!o.hidden) { o.hidden = true; return; }
-    o.innerHTML = '<div class="sheet" role="dialog" aria-label="Rules">' +
-      '<h2>How Lock-In works</h2>' +
-      '<p>On your turn you are the <b>Answerer</b>. Pick a tile, read the question, and decide whether you know it <b>before</b> you say anything. Claim it with a stake, or fold.</p>' +
-      '<h3>A turn</h3><ol>' +
-      '<li><b>Claim or fold.</b> Stake ' + CONFIG.minStake[0] + ' to ' + CONFIG.maxStake + ' chips (minimum ' + CONFIG.minStake[1] + ' in Act 2). Folding costs the minimum, which goes into the pot, and the question goes straight to a steal.</li>' +
-      '<li><b>Everyone else bets</b> in turn: Back (you’re right), Doubt (you’re wrong) or Pass, each up to your stake. Nobody names an answer yet.</li>' +
-      '<li><b>Say the answer.</b> The driver locks it.</li>' +
-      '<li><b>Press or hold.</b> Press doubles your stake and every Doubt. Backs never change.</li>' +
-      '<li><b>Reveal.</b> Right: chips move and the turn ends. Wrong: your stake becomes the pot and a steal opens.</li></ol>' +
-      '<h3>Payouts</h3><table><tr><th>Tier</th><th>Answerer right</th><th>Back, if right</th><th>Doubt, if wrong</th><th>Doubt, if right</th></tr>' +
-      '<tr><td>Easy</td><td>Bank pays 1× stake</td><td>Bank pays 1×</td><td>Answerer pays 1×</td><td>Doubter pays 1×</td></tr>' +
-      '<tr><td>Medium</td><td>Bank pays 2× stake</td><td>Bank pays 2×</td><td>Answerer pays 1×</td><td>Doubter pays 2×</td></tr>' +
-      '<tr><td>Hard</td><td>Bank pays 3× stake</td><td>Bank pays 3×</td><td>Answerer pays 1×</td><td>Doubter pays 3×</td></tr></table>' +
-      '<p>When the Answerer is wrong, their stake goes into the steal pot and Backers lose their bets to the bank.</p>' +
-      '<h3>Steal</h3><p>Everyone but the Answerer shouts bids, each higher than the last. The fewest-chips player bids first. The winner pays their bid to the bank whatever happens and answers from the options left. Right takes the pot. Wrong opens one last steal for players who haven’t tried (a folded Answerer can join). If nobody gets it, the pot goes to the <b>jackpot</b>, won by the next right answer on a Hard tile.</p>' +
-      '<h3>Other rules</h3><ul><li>Each player must take at least one Hard tile per act.</li><li>At 0 chips you get a ' + CONFIG.loan + '-chip loan, taken off your final score.</li><li>Final wager: everyone wagers up to all their chips, last place first, then answers one question.</li></ul>' +
-      '<p><b>Driver:</b> ' + key('Z') + ' undoes anything. ' + key('Esc') + ' or ' + key('?') + ' opens and closes this sheet.</p>' +
-      '<p><button class="btn" data-act="newplayers-confirm">Quit to the start screen</button></p>' +
-      '</div>';
+    o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
+      '<h2 id="help-title">How a turn works</h2><dl>' +
+      '<dt>Pick</dt><dd>The player in the banner picks a tile. Single pays ×1, Double ×2, Triple ×3.</dd>' +
+      '<dt>Claim</dt><dd>They bet that they know the answer, without saying it. Or fold for ' + C.foldCost + '.</dd>' +
+      '<dt>Back or Doubt</dt><dd>Everyone else, in turn. A Back wins with the claimer; a Doubt wins if they’re wrong. Nobody names an option.</dd>' +
+      '<dt>Answer</dt><dd>The claimer says it out loud. The driver locks it in.</dd>' +
+      '<dt>Double down</dt><dd>The claimer can double their bet and every Doubt before the reveal.</dd>' +
+      '<dt>Steal</dt><dd>If the claimer is wrong, everyone else can steal: tap one of the other answers or pass. Joining costs ' + C.stealJoin + '; ghosts join free. Right pickers split the claimer’s lost bet plus the joining fees, and a right ghost comes back to life.</dd>' +
+      '<dt>Gold Stars</dt><dd>The ratings. Big claims, Triples, Doubts, double downs and caught bluffs push them up. ' + C.starsTarget + ' airs the finale and lets everyone still alive go home.</dd>' +
+      '<dt>Ghosts</dt><dd>0 marbles, or fewest marbles at a checkpoint, makes you a ghost. Ghosts get no questions but Back or Doubt for free: each right call takes ' + C.ghostCallCredit + ' off their revive cost. Once per stop a ghost can haunt the player picking, who must take a Triple.</dd>' +
+      '<dt>Revive</dt><dd>At a checkpoint the living chip in to bring a ghost back, or try a free rebus.</dd>' +
+      '<dt>Keys</dt><dd>Enter continues. Z undoes. M mutes the sound. Letters on each button do the same as clicking.</dd>' +
+      '</dl><div class="row" style="margin-top:var(--s4)">' +
+      '<button type="button" class="btn go" data-close><span class="main">Back to the game</span><span class="k">Esc</span></button>' +
+      (game ? '<button type="button" class="btn" id="quit"><span class="main">Quit to the cast screen</span><span class="sub">ends this episode</span></button>' : '') +
+      '</div></div>';
     o.hidden = false;
+    o.querySelector('[data-close]').focus();
   }
+  function closeOverlay() { $('overlay').hidden = true; }
 
   // ---------- input ----------
 
-  function digitOf(e) {
-    if (/^Digit[0-9]$/.test(e.code)) return Number(e.code.slice(5));
-    if (/^Numpad[0-9]$/.test(e.code)) return Number(e.code.slice(6));
-    return null;
+  function runKey(k) {
+    var list = controls();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].k.toUpperCase() === k.toUpperCase()) {
+        if (list[i].off) { toast(list[i].sub || 'Not available.'); return true; }
+        list[i].run();
+        return true;
+      }
+    }
+    return false;
   }
 
   document.addEventListener('keydown', function (e) {
-    var k = e.key;
-    var lower = k.length === 1 ? k.toLowerCase() : k;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ui.splash) { e.preventDefault(); leaveSplash(); return; }
     var inInput = e.target && e.target.tagName === 'INPUT';
-    var overlay = !$('overlay').hidden;
-
-    if (overlay) {
-      if (k === 'Escape' || k === '?') { e.preventDefault(); $('overlay').hidden = true; }
-      return;
-    }
-    if (e.metaKey || e.altKey) return;
-    if (e.ctrlKey && !(game && game.phase === 'order' && lower === 'r')) return;
-
-    if (!game) {
-      if (k === 'Enter') { e.preventDefault(); startGame(readNames()); }
-      else if (k === 'Escape' || (k === '?' && !inInput)) { e.preventDefault(); showHelp(); }
-      return;
-    }
-
-    if (game.phase === 'order') {
-      if (k === 'Enter') { e.preventDefault(); submitGuesses(); }
-      else if (e.ctrlKey && lower === 'r') { e.preventDefault(); dispatch({ type: 'rollOrder' }); }
-      else if (k === 'Escape') { e.preventDefault(); showHelp(); }
+    if (!$('overlay').hidden) {
+      if (e.key === 'Escape') { closeOverlay(); e.preventDefault(); }
       return;
     }
     if (inInput) return;
-
-    if (lower === 'z') { e.preventDefault(); undo(); return; }
-    if (k === '?' || k === 'Escape') { e.preventDefault(); showHelp(); return; }
-
-    var d = digitOf(e);
-    var ph = game.phase;
-    var handled = true;
-
-    switch (ph) {
-      case 'orderReveal': case 'act': case 'reveal': case 'stealReveal': case 'settle': case 'finalIntro': case 'finalReveal':
-        if (k === ' ' || k === 'Enter') dispatch({ type: 'continue' }); else handled = false;
-        break;
-      case 'board':
-        if (d !== null && d >= 1 && d <= game.board.categories.length) { ui.col = d - 1; render(); }
-        else if (lower === 'e') pickTier('easy');
-        else if (lower === 'm') pickTier('medium');
-        else if (lower === 'h') pickTier('hard');
-        else handled = false;
-        break;
-      case 'claim':
-        if (k === 'ArrowRight' || k === 'ArrowUp') setStake(ui.stake + 1);
-        else if (k === 'ArrowLeft' || k === 'ArrowDown') setStake(ui.stake - 1);
-        else if (d !== null) setStake(d === 0 ? 10 : d);
-        else if (k === 'Enter') dispatch({ type: 'claim', stake: ui.stake });
-        else if (lower === 'f') dispatch({ type: 'fold' });
-        else handled = false;
-        break;
-      case 'bet':
-        if (lower === 'b') setMove('back');
-        else if (lower === 'd') setMove('doubt');
-        else if (lower === 'p') setMove('pass');
-        else if (k === 'ArrowRight' || k === 'ArrowUp') setAmount((ui.amount || 0) + 1);
-        else if (k === 'ArrowLeft' || k === 'ArrowDown') setAmount((ui.amount || 2) - 1);
-        else if (d !== null) setAmount(d === 0 ? 10 : d);
-        else if (k === 'Enter') confirmBet();
-        else handled = false;
-        break;
-      case 'answer': case 'stealAnswer': case 'finalAnswer':
-        var idx = 'abcd'.indexOf(lower);
-        if (idx !== -1 && k.length === 1) optionPicked(idx); else handled = false;
-        break;
-      case 'press':
-        if (lower === 'x') dispatch({ type: 'press', press: true });
-        else if (k === ' ') dispatch({ type: 'press', press: false });
-        else handled = false;
-        break;
-      case 'steal':
-        if (k === 'ArrowRight' || k === 'ArrowUp' || k === '+' || k === '=') setBid(stealBid() + 1);
-        else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === '-') setBid(stealBid() - 1);
-        else if (d !== null && d >= 1 && d <= railOrder().length) placeBid(railOrder()[d - 1]);
-        else if (k === 'Enter') sell();
-        else if (lower === 'n') { if (game.turn.steal.top) toast('There is a bid up. Enter sells it.'); else dispatch({ type: 'noBids' }); }
-        else handled = false;
-        break;
-      case 'finalWager':
-        if (k === 'ArrowRight') setWager((ui.wager || 0) + 1);
-        else if (k === 'ArrowLeft') setWager((ui.wager || 0) - 1);
-        else if (k === 'ArrowUp') setWager((ui.wager || 0) + 5);
-        else if (k === 'ArrowDown') setWager((ui.wager || 0) - 5);
-        else if (k === 'Enter') lockWager();
-        else handled = false;
-        break;
-      case 'results':
-        if (k === 'Enter') dispatch({ type: 'playAgain' });
-        else if (lower === 'n') newPlayers();
-        else handled = false;
-        break;
-      default:
-        handled = false;
-    }
-    if (handled) e.preventDefault();
-  });
-
-  document.addEventListener('input', function (e) {
-    var g = e.target.getAttribute && e.target.getAttribute('data-guess');
-    if (g !== null && g !== undefined) ui.guesses[g] = e.target.value;
+    if (e.key === '?' || e.key === 'Escape') { showHelp(); e.preventDefault(); return; }
+    if (!game) return;
+    if (e.key === 'z' || e.key === 'Z') { undo(); e.preventDefault(); return; }
+    if ((e.key === 'm' || e.key === 'M') && game.phase !== 'board') { toggleMute(); e.preventDefault(); return; }
+    var k = e.key === ' ' ? 'Enter' : e.key;
+    if (k === 'Enter' && e.target && e.target.tagName === 'BUTTON' && e.target.dataset.k !== 'Enter') return; // let focused buttons click
+    if (runKey(k)) e.preventDefault();
   });
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-act]');
+    if (ui.splash) { leaveSplash(); return; }
+    var el = e.target.closest('button');
     if (!el || el.disabled) return;
-    var act = el.getAttribute('data-act');
-    switch (act) {
-      case 'start': startGame(readNames()); break;
-      case 'resume': game = loadSaved(); history = []; ui = freshUi(); render(); break;
-      case 'guesses': submitGuesses(); break;
-      case 'roll': dispatch({ type: 'rollOrder' }); break;
-      case 'continue': dispatch({ type: 'continue' }); break;
-      case 'tile':
-        ui.col = Number(el.getAttribute('data-c'));
-        pickTier(el.getAttribute('data-t'));
-        break;
-      case 'stake-': setStake(ui.stake - 1); break;
-      case 'stake+': setStake(ui.stake + 1); break;
-      case 'claim': dispatch({ type: 'claim', stake: ui.stake }); break;
-      case 'fold': dispatch({ type: 'fold' }); break;
-      case 'move': setMove(el.getAttribute('data-m')); break;
-      case 'amt-': setAmount((ui.amount || 2) - 1); break;
-      case 'amt+': setAmount((ui.amount || 0) + 1); break;
-      case 'bet': confirmBet(); break;
-      case 'option': optionPicked(Number(el.getAttribute('data-i'))); break;
-      case 'press': dispatch({ type: 'press', press: true }); break;
-      case 'hold': dispatch({ type: 'press', press: false }); break;
-      case 'bidder': placeBid(Number(el.getAttribute('data-p'))); break;
-      case 'bid-': setBid(stealBid() - 1); break;
-      case 'bid+': setBid(stealBid() + 1); break;
-      case 'sold': sell(); break;
-      case 'nobids': dispatch({ type: 'noBids' }); break;
-      case 'wager': lockWager(); break;
-      case 'wager-': setWager((ui.wager || 0) - 1); break;
-      case 'wager+': setWager((ui.wager || 0) + 1); break;
-      case 'wager-set': setWager(Number(el.getAttribute('data-v'))); break;
-      case 'again': dispatch({ type: 'playAgain' }); break;
-      case 'newplayers': newPlayers(); break;
-      case 'newplayers-confirm': $('overlay').hidden = true; newPlayers(); break;
+    if (el.id === 'resume') {
+      var saved = loadSaved();
+      if (saved && saved.game) { game = saved.game; past = saved.past || []; shown = {}; render(); }
+      return;
     }
+    if (el.id === 'quit') { quitToSetup(); return; }
+    if (el.hasAttribute('data-close')) { closeOverlay(); return; }
+    if (el.dataset.steal) {
+      var sp = el.dataset.steal.split('|');
+      dispatch({ type: 'stealPick', player: +sp[0], option: sp[1] === 'pass' ? null : +sp[1] });
+      return;
+    }
+    if (el.dataset.pick) {
+      var parts = el.dataset.pick.split('|');
+      dispatch({ type: 'pickTile', category: game.board.cats[+parts[0]], tier: parts[1] });
+      return;
+    }
+    if (el.dataset.k) runKey(el.dataset.k);
   });
 
-  $('overlay').addEventListener('click', function (e) {
-    if (e.target === $('overlay')) $('overlay').hidden = true;
+  $('overlay').addEventListener('click', function (e) { if (e.target.id === 'overlay') closeOverlay(); });
+
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'setup') return;
+    e.preventDefault();
+    var names = [0, 1, 2, 3].map(function (i) { return e.target.elements['p' + i].value; });
+    startGame(names);
   });
 
-  // Testing hook: lets automated checks read and drive the game.
-  window.LockInApp = {
-    get state() { return game; },
-    dispatch: dispatch,
-    engine: E
-  };
-
+  // ---------- boot ----------
+  var saved = loadSaved();
+  if (saved && saved.game && saved.game.v === 1 && saved.game.phase !== 'results') ui.prefill = saved.game.players.map(function (p) { return p.name; });
   render();
 })();
