@@ -124,15 +124,22 @@
 
   function freshQuestion(state, bank, category, tier) {
     var all = bank.board.filter(function (q) { return q.category === category && q.tier === tier; });
-    var pool = all.filter(function (q) { return state.usedQ.indexOf(q.id) === -1; });
-    if (!pool.length) pool = all; // every question used: repeat rather than break the board
+    return pickFresh(state, all);
+  }
+
+  // Prefer questions never seen on this device, then ones not used this game, then anything.
+  function pickFresh(state, all, skip) {
+    var hist = state.history || [];
+    var notNow = all.filter(function (q) { return state.usedQ.indexOf(q.id) === -1 && q.id !== skip; });
+    var pool = notNow.filter(function (q) { return hist.indexOf(q.id) === -1; });
+    if (!pool.length) pool = notNow;
+    if (!pool.length) return null;
     return pool[Math.floor(rand(state) * pool.length)];
   }
 
   function freshRebus(state, bank) {
-    var pool = bank.rebus.filter(function (q) { return state.usedQ.indexOf(q.id) === -1; });
-    if (!pool.length) pool = bank.rebus;
-    var q = pool[Math.floor(rand(state) * pool.length)];
+    var q = pickFresh(state, bank.rebus);
+    if (!q) { state.usedQ = state.usedQ.filter(function (id) { return !bank.rebus.some(function (r) { return r.id === id; }); }); q = pickFresh(state, bank.rebus); }
     state.usedQ.push(q.id);
     return q.id;
   }
@@ -475,11 +482,29 @@
           if (!tileOpen(state, action.category, action.tier)) fail('That tile is taken.');
           if (t.haunt !== null && action.tier !== 'triple') fail('Haunted: Triple tiles only.');
           var q = freshQuestion(state, bank, action.category, action.tier);
+          if (!q) {
+            // every question for this tile was used this game: allow repeats
+            var ids = bank.board.filter(function (x) { return x.category === action.category && x.tier === action.tier; }).map(function (x) { return x.id; });
+            state.usedQ = state.usedQ.filter(function (id) { return ids.indexOf(id) === -1; });
+            q = freshQuestion(state, bank, action.category, action.tier);
+          }
           state.usedQ.push(q.id);
           state.board.tiles[action.category][action.tier] = true;
           t.cat = action.category; t.tier = action.tier; t.qid = q.id;
           if (action.tier === 'triple') star(state, CONFIG.stars.triple, 'triple');
           state.phase = 'claim';
+          return state;
+        }
+
+        // Seen this one before? Swap it for another from the same tile, before any bet.
+        case 'swapQuestion': {
+          if (state.phase !== 'claim') fail('Only before the claim.');
+          var all = bank.board.filter(function (x) { return x.category === t.cat && x.tier === t.tier; });
+          var nq = pickFresh(state, all, t.qid);
+          if (!nq) fail('No other question left for this tile.');
+          state.usedQ.push(nq.id);
+          t.qid = nq.id;
+          t.swaps = (t.swaps || 0) + 1;
           return state;
         }
 
@@ -714,7 +739,12 @@
       });
     }
 
-    function start(names, seed) { return newGame(names, seed); }
+    // seen: question ids already played on this device, most recent last.
+    function start(names, seed, seen) {
+      var s = newGame(names, seed);
+      s.history = Array.isArray(seen) ? seen.slice(-200) : [];
+      return s;
+    }
 
     return {
       start: start,

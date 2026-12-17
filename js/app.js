@@ -61,6 +61,7 @@
     ui.armed = null;
     if (prev.phase !== game.phase) ui.amt = 1;
     save();
+    saveSeen();
     render();
     flows(prev, game, action);
   }
@@ -80,11 +81,24 @@
   function loadSaved() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
   }
+  // Questions already played on this device, so a new game starts with fresh ones.
+  var SEEN_KEY = 'lockin-seen';
+  function loadSeen() {
+    try { var v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function saveSeen() {
+    if (!game) return;
+    var seen = loadSeen();
+    game.usedQ.forEach(function (id) { if (seen.indexOf(id) === -1) seen.push(id); });
+    // Keep the most recent 60 so old questions come back once the set runs low.
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-60))); } catch (e) { /* ignore */ }
+  }
+
   function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
 
   function startGame(names) {
     try {
-      game = E.start(names, (Math.random() * 4294967296) >>> 0);
+      game = E.start(names, (Math.random() * 4294967296) >>> 0, loadSeen());
     } catch (err) {
       if (err.rule) { ui.error = err.message; render(); return; }
       throw err;
@@ -156,6 +170,7 @@
         });
         out.push({ k: 'F', label: 'Fold', sub: 'lose ' + Math.min(C.foldCost, P(t.answerer).marbles), cls: 'big',
           run: function () { dispatch({ type: 'fold' }); } });
+        out.push({ k: 'R', label: '↻ New question', swap: true, cls: 'swap', run: function () { dispatch({ type: 'swapQuestion' }); } });
         break;
       }
       case 'bets': {
@@ -648,7 +663,7 @@
     var mult = C.payout[t.tier];
     var win = t.stake ? ': win ' + t.stake * mult * (t.pressed ? 2 : 1) : ', pays ×' + mult;
     var html = '<section class="card q' + (opts.small ? ' small' : '') + '">' +
-      '<div class="q-head"><span class="q-tag t-' + t.tier + '">' + esc(tierName(t.tier)) + esc(win) + '</span><span class="quiet">' + esc(t.cat) + '</span></div>' +
+      '<div class="q-head"><span class="q-tag t-' + t.tier + '">' + esc(tierName(t.tier)) + esc(win) + '</span><span class="quiet">' + esc(t.cat) + '</span>' + (opts.extra || '') + '</div>' +
       '<div class="q-text">' + esc(q.question) + '</div><div class="opts">';
     q.options.forEach(function (o, i) {
       var cls = 'opt';
@@ -694,7 +709,9 @@
 
   function stageClaim() {
     var t = game.turn;
-    return questionBlock({}) + decidePanel(name(t.answerer) + ', how sure are you?', controls());
+    var list = controls();
+    var swap = list.filter(function (c) { return c.swap; });
+    return questionBlock({ extra: buttons(swap) }) + decidePanel(name(t.answerer) + ', how sure are you?', list.filter(function (c) { return !c.swap; }));
   }
 
   function stageBets() {

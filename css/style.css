@@ -500,3 +500,5 @@ body:is([data-phase="claim"], [data-phase="bets"], [data-phase="answer"], [data-
 }
 .opt.miss { opacity: .55; text-decoration: line-through .15rem; background: transparent; border: .12rem dashed var(--quiet); }
 .opt.miss .letter { background: var(--quiet); }
+.q-head .btn.swap { margin-left: auto; min-height: 2.4rem; padding: .2rem 1.6rem .2rem .9rem; box-shadow: var(--lift-lo); }
+.q-head .btn.swap .main { font-size: var(--t-2); }

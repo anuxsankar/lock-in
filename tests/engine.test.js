@@ -440,3 +440,32 @@ test('fuzz: 400 random episodes always reach the results with no negative marble
     assert.ok(s.set <= C.sets - 1);
   }
 });
+
+test('swap: a new question from the same tile, only before the claim', () => {
+  let s = pick(atBoard(), 'single');
+  const first = s.turn.qid, cat = s.turn.cat;
+  s = R(s, { type: 'swapQuestion' });
+  assert.notEqual(s.turn.qid, first);
+  assert.equal(q(s).category, cat);
+  assert.equal(q(s).tier, 'single');
+  s = R(s, { type: 'swapQuestion' });
+  assert.throws(() => R(s, { type: 'swapQuestion' }), /No other question/);
+  s = R(s, { type: 'claim', amount: 10 });
+  assert.throws(() => R(s, { type: 'swapQuestion' }), /before the claim/);
+});
+
+test('questions seen in earlier games on this device are skipped first', () => {
+  const B = bank.board;
+  const s0 = pick(atBoard(), 'single');
+  const cat = s0.turn.cat;
+  const ids = B.filter((x) => x.category === cat && x.tier === 'single').map((x) => x.id);
+  for (let seed = 1; seed <= 20; seed++) {
+    let s = E.start(['A', 'B'], seed, ids.slice(0, 2));
+    s = R(R(R(s, { type: 'continue' }), { type: 'continue' }), { type: 'continue' });
+    s = R(s, { type: 'continue' });
+    if (s.phase !== 'board') continue;
+    if (!s.board.cats.includes(cat)) continue;
+    s = R(s, { type: 'pickTile', category: cat, tier: 'single' });
+    assert.equal(s.turn.qid, ids[2]);
+  }
+});
