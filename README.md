@@ -1,55 +1,48 @@
-# Lock-In
+# Lock-In: Are We Home Yet?
 
-A betting trivia party game for 2 to 4 players around one laptop or big screen. On your turn you pick a tile, see a four-option question, and bet that you know the answer **before** you say it. Everyone else bets on whether you really do. Miss it, and the others bid for the chance to steal the pot.
+A betting trivia party game for 2 to 4 players around one laptop or big screen. You're trapped inside a forgotten 1930s cartoon, *Are We Home Yet?*, hosted by Mr. Pickles. The only way out is a show good enough for the finale to air, so you claim you know answers, bluff, and bet on each other.
 
-One person drives the keyboard for the whole table. Everything is out in the open: the bluffing comes from what people say and stake.
+One person drives the keyboard for the whole table. Everything is out in the open: nobody types in secret, and spectators shout along.
 
 ## Play
 
 - **Online:** https://anuxsankar.github.io/lock-in/ (GitHub Pages)
-- **Offline:** download the repo and open `index.html` in any modern browser. There is no server, no build step and no network use; the font ships with the game.
+- **Offline:** download the repo and open `index.html`. No server, no build step, no network; the fonts ship with the game.
 
-A game is about 16 turns plus a final wager, around 20 to 25 minutes. It saves after every move, so a refresh or a closed tab can be resumed from the start screen.
+One episode is about 15 minutes. It saves after every move, so a refresh can be resumed from the cast screen.
 
-## How a turn goes
+## An episode
 
-1. **Pick a tile.** 5 categories by Easy (1 to 1), Medium (2 to 1) and Hard (3 to 1).
-2. **Claim or fold.** The Answerer stakes 2 to 10 chips (4 to 10 in Act 2) without saying the answer, or folds for the minimum stake, which sends the question straight to a steal.
-3. **Back, Doubt or Pass.** Everyone else bets in turn, up to the Answerer's stake.
-4. **Answer.** The Answerer says it out loud; the driver locks it.
-5. **Press or hold.** Press doubles the Answerer's stake and every Doubt. Backs never change.
-6. **Reveal.** Right: chips move. Wrong: the stake becomes a pot and a **steal auction** opens. The highest bidder pays their bid and answers from the options left. A second miss opens one last steal; if nobody gets it, the pot goes to the **jackpot**, won by the next right answer on a Hard tile.
+Title card → Mr. Pickles → Captain Scroll shows the route → **3 stops** (Wobbly Woods, Puddlejump Pier, Grumble Bridge) → the finale → home to Sunnyside Hollow.
 
-After two acts on the board, everyone makes a **final wager** (last place first) on one last question. Highest chips minus loans wins.
+Each stop is 4 claim turns and one **show round** (a group emoji rebus). Between stops is a **checkpoint**.
+
+### A claim turn
+
+1. **Pick a tile.** 4 categories × Single, Double, Triple (pays ×1, ×2, ×3). Clear a category and a new one unlocks.
+2. **Claim or fold.** Bet 5, 10, Half or All in that you know it, without saying it. Fold costs 5.
+3. **Back, Doubt or Pass.** Everyone else, in turn. Back wins with the claimer at the tile's rate; Doubt wins your amount if they're wrong and pays the rate if they're right.
+4. **Answer.** Said out loud; the driver locks A to D.
+5. **Press or hold.** Press doubles the claim and every Doubt. Backs never change.
+6. **Reveal.** Marbles roll out of the jar to the winners.
+
+### Gold Stars and ghosts
+
+- **Gold Stars** are the ratings. Triples, big claims, Doubts, Presses and caught bluffs push them up; folds pull them down. 30 airs the finale.
+- **Ghosts.** Hit 0 marbles and you're a ghost at once. At each checkpoint, fewest marbles becomes a ghost too. Ghosts get no questions but Back or Doubt for free: each right call takes 10 off their revive cost (40 to start). Once per stop, a ghost can **haunt** the player picking, who must take a Triple.
+- **Revive.** At the next checkpoint, the living chip in to bring a ghost back, or try a free group rebus. In a 2-player game the ghost goes straight to the rebus.
+- Anyone still a ghost at the finale stays in the cartoon.
 
 ## Keys for the driver
 
-| Phase | Keys |
-| --- | --- |
-| Anywhere | `Z` undo, `Esc` rules |
-| Turn order | type each guess, `Enter` lock, `Ctrl R` roll dice instead |
-| Board | `1`–`5` category, then `E` `M` `H` |
-| Claim | `←` `→` or `1`–`9` (`0` = 10) stake, `Enter` claim, `F` fold |
-| Betting | `B` Back, `D` Doubt, `P` Pass, digits for amount, `Enter` confirm |
-| Answer | `A`–`D` lock the answer |
-| Press | `X` Press, `Space` hold |
-| Steal | `←` `→` set the next bid, then the bidder's seat number `1`–`4` (rail position) places it; `Enter` sells to the top bid; `N` no bids |
-| Final wager | `←` `→` ±1, `↑` `↓` ±5, `Enter` lock |
-| Continue screens | `Space` |
+Every button shows its key. `Enter` continues, `Z` undoes, `?` or `Esc` opens the rules. On the board, `1` to `4` picks a category and `S`, `D`, `T` the tile.
 
-Everything also works with the mouse.
+## Code
 
-## Development
+- `js/engine.js` pure rules: `reduce(state, action)`, seeded randomness, no DOM.
+- `js/app.js` the UI: one `controls()` list per phase drives buttons, keys and the key strip.
+- `js/art.js` hand-built SVG: player shapes, Mr. Pickles, Captain Scroll, the route.
+- `data/questions.json` → `js/questions.js` with `npm run build:questions`.
+- `npm test` runs the rules tests, including a fuzz of 400 random episodes.
 
-No dependencies. Tests use Node's built-in runner:
-
-```sh
-npm test
-```
-
-- `js/engine.js` holds all the rules as a pure `reduce(state, action)` function (no DOM), which is why undo and save/resume are simple.
-- `js/app.js` renders the banner, stage, seat rail and key strip, and maps keys to actions.
-- `data/questions.json` is the question set. After editing it, run `npm run build:questions` to regenerate `js/questions.js` (the game loads questions from a script, not `fetch`, so it works from `file://`).
-- `NOTES.md` lists the calls made where the rules or design left something open.
-
-The typeface is Geist, by Vercel with Basement Studio, under the SIL Open Font License (`fonts/OFL.txt`).
+See `NOTES.md` for the calls this build makes where the design was still open.

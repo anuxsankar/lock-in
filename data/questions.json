@@ -1,1492 +1,1151 @@
 {
-  "version": "v1",
-  "created": "2026-12-16",
-  "notes": "answer is a 0-based index into options. Correct positions are balanced: within every category and difficulty each of A-D is correct exactly once.",
+  "version": "v2",
+  "created": "2026-12-17",
+  "notes": "All tiers are hard; Triple is hardest. answer is a 0-based index into options. Each position is correct 18 times overall (6 per tier), and never twice in the same category and tier.",
   "board": [
     {
-      "id": "design-e1",
+      "id": "design-s1",
       "category": "Design Nerd",
-      "difficulty": "easy",
+      "tier": "single",
       "payout": 1,
-      "question": "What does 'UX' stand for?",
+      "question": "Vincent Connare made Comic Sans. Which other Windows font did he design?",
       "options": [
-        "User Exchange",
-        "Universal Experience",
-        "Unified Experience",
-        "User Experience"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "design-e2",
-      "category": "Design Nerd",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which of these is a serif font?",
-      "options": [
-        "Arial",
-        "Times New Roman",
-        "Futura",
-        "Helvetica"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "design-e3",
-      "category": "Design Nerd",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What colour is #FFFFFF?",
-      "options": [
-        "White",
-        "Grey",
-        "Black",
-        "Red"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "design-e4",
-      "category": "Design Nerd",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "'Lorem ipsum' placeholder text is scrambled from which language?",
-      "options": [
-        "Italian",
-        "Greek",
-        "Latin",
-        "French"
-      ],
-      "answer": 2,
-      "note": "From Cicero, 45 BC."
-    },
-    {
-      "id": "design-m1",
-      "category": "Design Nerd",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "How much was student Carolyn Davidson paid in 1971 for designing the Nike swoosh?",
-      "options": [
-        "$35,000",
-        "$350",
-        "$35",
-        "$3,500"
-      ],
-      "answer": 2,
-      "note": "She was later given shares too."
-    },
-    {
-      "id": "design-m2",
-      "category": "Design Nerd",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Helvetica was created in which country?",
-      "options": [
-        "Netherlands",
-        "Switzerland",
-        "Denmark",
-        "Germany"
-      ],
-      "answer": 1,
-      "note": "1957. Helvetia is the Latin name for Switzerland."
-    },
-    {
-      "id": "design-m3",
-      "category": "Design Nerd",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In CMYK, what does the K stand for?",
-      "options": [
-        "Kelvin",
-        "Kontrast",
-        "Knockout",
-        "Key"
-      ],
-      "answer": 3,
-      "note": "The key plate, which prints black."
-    },
-    {
-      "id": "design-m4",
-      "category": "Design Nerd",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Which design tool did Adobe try to buy for $20 billion before the deal fell through?",
-      "options": [
-        "Figma",
-        "Sketch",
-        "InVision",
-        "Canva"
+        "Trebuchet MS",
+        "Georgia",
+        "Verdana",
+        "Tahoma"
       ],
       "answer": 0,
-      "note": "Announced 2022, called off in 2023."
+      "note": "Verdana, Tahoma and Georgia are by Matthew Carter."
     },
     {
-      "id": "design-h1",
+      "id": "design-s2",
       "category": "Design Nerd",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Roughly what is the golden ratio?",
+      "tier": "single",
+      "payout": 1,
+      "question": "Who designed Apple's 1977 rainbow logo?",
       "options": [
-        "1.414",
-        "1.732",
-        "1.5",
-        "1.618"
-      ],
-      "answer": 3,
-      "note": "1.414 is √2, 1.732 is √3."
-    },
-    {
-      "id": "design-h2",
-      "category": "Design Nerd",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which typeface was made for the London Underground in 1916?",
-      "options": [
-        "Johnston",
-        "Frutiger",
-        "Futura",
-        "Gill Sans"
-      ],
-      "answer": 0,
-      "note": "Eric Gill was Edward Johnston's student."
-    },
-    {
-      "id": "design-h3",
-      "category": "Design Nerd",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Who designed the 'I ♥ NY' logo?",
-      "options": [
+        "Jony Ive",
         "Saul Bass",
-        "Massimo Vignelli",
-        "Milton Glaser",
+        "Rob Janoff",
         "Paul Rand"
       ],
-      "answer": 2,
-      "note": "1977, sketched in the back of a taxi."
+      "answer": 2
     },
     {
-      "id": "design-h4",
+      "id": "design-s3",
       "category": "Design Nerd",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Who designed the Indian rupee symbol ₹?",
+      "tier": "single",
+      "payout": 1,
+      "question": "Helvetica was first released under which name?",
       "options": [
-        "Satish Gujral",
-        "D. Udaya Kumar",
-        "Nina Sabnani",
-        "Rajeev Sethi"
+        "Univers",
+        "Neue Haas Grotesk",
+        "Akzidenz-Grotesk",
+        "Haas Unica"
       ],
       "answer": 1,
-      "note": "Chosen in 2010 from over 3,000 entries."
+      "note": "Renamed Helvetica in 1960."
     },
     {
-      "id": "web-e1",
-      "category": "Internet & Memes",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What does GIF stand for?",
+      "id": "design-d1",
+      "category": "Design Nerd",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which of these logos did Paul Rand design?",
       "options": [
-        "Graphic Image File",
-        "General Image Format",
-        "Graphical Interface Frame",
-        "Graphics Interchange Format"
+        "Apple",
+        "Coca-Cola",
+        "Nike",
+        "IBM"
       ],
       "answer": 3,
-      "note": "Pronunciation is still up for debate."
+      "note": "He also did ABC, UPS and NeXT."
     },
     {
-      "id": "web-e2",
-      "category": "Internet & Memes",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which website's mascot is an orange-red alien called Snoo?",
+      "id": "design-d2",
+      "category": "Design Nerd",
+      "tier": "double",
+      "payout": 2,
+      "question": "Before San Francisco, which typeface was Apple's system font on iOS 7 and OS X Yosemite?",
       "options": [
-        "Reddit",
-        "Tumblr",
-        "4chan",
-        "Discord"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "web-e3",
-      "category": "Internet & Memes",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Getting 'Rickrolled' makes you watch a song by which singer?",
-      "options": [
-        "Ricky Martin",
-        "Rick James",
-        "Rick Astley",
-        "Rick Ross"
+        "Avenir",
+        "Lucida Grande",
+        "Helvetica Neue",
+        "Myriad"
       ],
       "answer": 2,
-      "note": "Never Gonna Give You Up, 1987."
+      "note": "Lucida Grande was the older OS X font."
     },
     {
-      "id": "web-e4",
-      "category": "Internet & Memes",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What does 'IRL' mean?",
+      "id": "design-d3",
+      "category": "Design Nerd",
+      "tier": "double",
+      "payout": 2,
+      "question": "In Pantone, what does PMS stand for?",
       "options": [
-        "I'm running late",
-        "In real life",
-        "I really laughed",
-        "In rare luck"
+        "Print Matching Standard",
+        "Pantone Matching System",
+        "Pantone Master Swatch",
+        "Pantone Mixing System"
       ],
       "answer": 1
     },
     {
-      "id": "web-m1",
-      "category": "Internet & Memes",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "The first video ever uploaded to YouTube shows what?",
+      "id": "design-t1",
+      "category": "Design Nerd",
+      "tier": "triple",
+      "payout": 3,
+      "question": "In 2009 IKEA caused an uproar by switching its catalogue font from Futura to what?",
       "options": [
-        "A skateboarding dog",
-        "Elephants at a zoo",
-        "A cat playing piano",
-        "A baby laughing"
+        "Gill Sans",
+        "Helvetica",
+        "Verdana",
+        "Arial"
       ],
-      "answer": 1,
-      "note": "'Me at the zoo', 2005."
+      "answer": 2,
+      "note": "Dubbed 'Verdanagate'."
     },
     {
-      "id": "web-m2",
-      "category": "Internet & Memes",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "The Doge meme features which dog breed?",
+      "id": "design-t2",
+      "category": "Design Nerd",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Who designed the typeface Futura?",
       "options": [
-        "Akita",
-        "Pomeranian",
-        "Corgi",
-        "Shiba Inu"
+        "Paul Renner",
+        "Max Miedinger",
+        "Adrian Frutiger",
+        "Eric Gill"
+      ],
+      "answer": 0,
+      "note": "Frutiger made Univers; Miedinger made Helvetica."
+    },
+    {
+      "id": "design-t3",
+      "category": "Design Nerd",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Which artist developed the ultramarine known as International Klein Blue?",
+      "options": [
+        "Piet Mondrian",
+        "Henri Matisse",
+        "Mark Rothko",
+        "Yves Klein"
       ],
       "answer": 3
     },
     {
-      "id": "web-m3",
+      "id": "web-s1",
       "category": "Internet & Memes",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What does an HTTP 404 error mean?",
+      "tier": "single",
+      "payout": 1,
+      "question": "Before the heart, what was Twitter's 'like' button called?",
       "options": [
-        "Server crashed",
-        "Too many requests",
-        "Page not found",
-        "Access forbidden"
-      ],
-      "answer": 2,
-      "note": "Forbidden is 403, too many requests is 429."
-    },
-    {
-      "id": "web-m4",
-      "category": "Internet & Memes",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What was Google's search engine first called?",
-      "options": [
-        "BackRub",
-        "Googol",
-        "PageRank",
-        "Archie"
-      ],
-      "answer": 0,
-      "note": "It looked at backlinks."
-    },
-    {
-      "id": "web-h1",
-      "category": "Internet & Memes",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which HTTP status code means 'I'm a teapot'?",
-      "options": [
-        "451",
-        "503",
-        "420",
-        "418"
+        "Applause",
+        "Upvote",
+        "Kudos",
+        "Favorite"
       ],
       "answer": 3,
-      "note": "An April Fools' joke from 1998 that stuck."
+      "note": "It was a star until 2015."
     },
     {
-      "id": "web-h2",
+      "id": "web-s2",
       "category": "Internet & Memes",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "What did the very first tweet say?",
+      "tier": "single",
+      "payout": 1,
+      "question": "In the 'This is fine' meme, where is the dog sitting?",
       "options": [
-        "just setting up my twttr",
-        "is this thing on?",
-        "testing testing 123",
-        "hello world"
-      ],
-      "answer": 0,
-      "note": "Jack Dorsey, March 2006."
-    },
-    {
-      "id": "web-h3",
-      "category": "Internet & Memes",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "What was Grumpy Cat's real name?",
-      "options": [
-        "Muffin",
-        "Tardar Sauce",
-        "Pudding",
-        "Biscuit"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "web-h4",
-      "category": "Internet & Memes",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "The 'Distracted Boyfriend' meme started as what kind of photo?",
-      "options": [
-        "A movie still",
-        "A magazine ad",
-        "A stock photo",
-        "A news photo"
+        "A crashing plane",
+        "A flooding house",
+        "A room on fire",
+        "A sinking boat"
       ],
       "answer": 2,
-      "note": "By photographer Antonio Guillem."
+      "note": "From KC Green's comic, 2013."
     },
     {
-      "id": "game-e1",
-      "category": "Gaming",
-      "difficulty": "easy",
+      "id": "web-s3",
+      "category": "Internet & Memes",
+      "tier": "single",
       "payout": 1,
-      "question": "In Minecraft, which green mob explodes when it gets close?",
+      "question": "What was Instagram called before it was Instagram?",
       "options": [
-        "Slime",
-        "Creeper",
-        "Enderman",
-        "Zombie"
+        "Snapr",
+        "Burbn",
+        "Scotch",
+        "Codename"
       ],
       "answer": 1
     },
     {
-      "id": "game-e2",
-      "category": "Gaming",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which company makes the PlayStation?",
+      "id": "web-d1",
+      "category": "Internet & Memes",
+      "tier": "double",
+      "payout": 2,
+      "question": "In which year did the Ice Bucket Challenge go viral?",
       "options": [
-        "Sony",
-        "Sega",
-        "Nintendo",
-        "Microsoft"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "game-e3",
-      "category": "Gaming",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "In Among Us, what are the secret killers called?",
-      "options": [
-        "Infiltrators",
-        "Saboteurs",
-        "Traitors",
-        "Impostors"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "game-e4",
-      "category": "Gaming",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "In which game do you jump out of a 'Battle Bus'?",
-      "options": [
-        "Call of Duty: Warzone",
-        "PUBG",
-        "Fortnite",
-        "Apex Legends"
+        "2016",
+        "2010",
+        "2014",
+        "2012"
       ],
       "answer": 2
     },
     {
-      "id": "game-m1",
-      "category": "Gaming",
-      "difficulty": "medium",
+      "id": "web-d2",
+      "category": "Internet & Memes",
+      "tier": "double",
       "payout": 2,
-      "question": "What is the best-selling video game of all time?",
+      "question": "What was the project that came before Wikipedia called?",
       "options": [
-        "GTA V",
-        "PUBG",
-        "Wii Sports",
-        "Minecraft"
+        "Wikiweb",
+        "Encarta",
+        "Openpedia",
+        "Nupedia"
       ],
       "answer": 3,
-      "note": "Over 300 million copies."
+      "note": "Encarta was Microsoft's encyclopedia."
     },
     {
-      "id": "game-m2",
-      "category": "Gaming",
-      "difficulty": "medium",
+      "id": "web-d3",
+      "category": "Internet & Memes",
+      "tier": "double",
       "payout": 2,
-      "question": "Which game was banned in India in 2020 and came back as BGMI?",
+      "question": "Before Facebook, what site did Mark Zuckerberg make to rate classmates' photos?",
       "options": [
-        "Free Fire",
-        "PUBG Mobile",
-        "Call of Duty Mobile",
-        "Clash of Clans"
+        "FaceMash",
+        "Synapse",
+        "CourseMatch",
+        "HotOrNot"
       ],
-      "answer": 1,
-      "note": "Free Fire was banned later, in 2022."
+      "answer": 0,
+      "note": "CourseMatch was his course-picking app."
     },
     {
-      "id": "game-m3",
-      "category": "Gaming",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In his first game, Donkey Kong, what was Mario's job?",
+      "id": "web-t1",
+      "category": "Internet & Memes",
+      "tier": "triple",
+      "payout": 3,
+      "question": "In which year did Scott Fahlman first propose the :-) smiley?",
       "options": [
-        "Plumber",
-        "Electrician",
-        "Carpenter",
-        "Chef"
+        "1982",
+        "1991",
+        "1975",
+        "1988"
       ],
-      "answer": 2,
-      "note": "He was called Jumpman back then."
+      "answer": 0
     },
     {
-      "id": "game-m4",
-      "category": "Gaming",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "'The cake is a lie' comes from which game?",
+      "id": "web-t2",
+      "category": "Internet & Memes",
+      "tier": "triple",
+      "payout": 3,
+      "question": "What was the first .com domain ever registered?",
       "options": [
+        "apple.com",
+        "ibm.com",
+        "xerox.com",
+        "symbolics.com"
+      ],
+      "answer": 3,
+      "note": "15 March 1985."
+    },
+    {
+      "id": "web-t3",
+      "category": "Internet & Memes",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Who produced the 'Harlem Shake' track behind the 2013 meme?",
+      "options": [
+        "Skrillex",
+        "Baauer",
+        "Diplo",
+        "Flosstradamus"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "game-s1",
+      "category": "Gaming",
+      "tier": "single",
+      "payout": 1,
+      "question": "Which game stars the scientist Gordon Freeman?",
+      "options": [
+        "Half-Life",
+        "Doom",
         "Portal",
+        "Quake"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "game-s2",
+      "category": "Gaming",
+      "tier": "single",
+      "payout": 1,
+      "question": "In Minecraft, which block do you need to build a Nether portal?",
+      "options": [
+        "Netherrack",
+        "Bedrock",
+        "Obsidian",
+        "Diamond"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "game-s3",
+      "category": "Gaming",
+      "tier": "single",
+      "payout": 1,
+      "question": "Who is Sonic the Hedgehog's arch-enemy?",
+      "options": [
+        "Dr. Neo Cortex",
+        "King K. Rool",
+        "Dr. Wily",
+        "Dr. Robotnik (Eggman)"
+      ],
+      "answer": 3,
+      "note": "Dr. Wily is Mega Man's foe, Neo Cortex is Crash's."
+    },
+    {
+      "id": "game-d1",
+      "category": "Gaming",
+      "tier": "double",
+      "payout": 2,
+      "question": "In which game is 'Would you kindly' a sinister twist?",
+      "options": [
         "BioShock",
-        "Team Fortress 2",
-        "Half-Life"
+        "Half-Life 2",
+        "Dishonored",
+        "Portal"
       ],
       "answer": 0
     },
     {
-      "id": "game-h1",
+      "id": "game-d2",
       "category": "Gaming",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "What was Pac-Man's original name in Japan?",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which 1972 arcade game was the first big commercial hit?",
       "options": [
-        "Hungry Man",
-        "Munch Man",
-        "Paku Paku",
-        "Puck Man"
+        "Computer Space",
+        "Pong",
+        "Space Invaders",
+        "Spacewar!"
       ],
-      "answer": 3,
-      "note": "Renamed so arcade machines wouldn't get vandalised."
+      "answer": 1,
+      "note": "Computer Space came first in 1971 but flopped."
     },
     {
-      "id": "game-h2",
+      "id": "game-d3",
       "category": "Gaming",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In the Konami Code, what comes right after ← → ← →?",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which games company started out in 1889 making playing cards?",
       "options": [
-        "B, A",
-        "A, B",
-        "Start",
-        "Select"
+        "Sega",
+        "Capcom",
+        "Konami",
+        "Nintendo"
       ],
-      "answer": 0,
-      "note": "↑ ↑ ↓ ↓ ← → ← → B A."
+      "answer": 3,
+      "note": "Hanafuda cards, Kyoto."
     },
     {
-      "id": "game-h3",
+      "id": "game-t1",
       "category": "Gaming",
-      "difficulty": "hard",
+      "tier": "triple",
       "payout": 3,
-      "question": "Which studio made The Witcher 3?",
+      "question": "In which year did Pokémon Red and Green come out in Japan?",
       "options": [
-        "Ubisoft",
-        "CD Projekt Red",
-        "Bethesda",
-        "BioWare"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "game-h4",
-      "category": "Gaming",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Tetris was created in which country?",
-      "options": [
-        "Japan",
-        "USA",
-        "Soviet Union",
-        "Finland"
-      ],
-      "answer": 2,
-      "note": "Alexey Pajitnov, 1984."
-    },
-    {
-      "id": "geek-e1",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is Thor's hammer called?",
-      "options": [
-        "Gungnir",
-        "Excalibur",
-        "Stormbreaker",
-        "Mjolnir"
-      ],
-      "answer": 3,
-      "note": "Stormbreaker is his axe."
-    },
-    {
-      "id": "geek-e2",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is Naruto's big dream?",
-      "options": [
-        "To become a Jonin",
-        "To become Pirate King",
-        "To become Hokage",
-        "To become a Hunter"
-      ],
-      "answer": 2,
-      "note": "Pirate King is Luffy's."
-    },
-    {
-      "id": "geek-e3",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which Studio Ghibli film has a giant fluffy forest spirit?",
-      "options": [
-        "Howl's Moving Castle",
-        "My Neighbor Totoro",
-        "Ponyo",
-        "Spirited Away"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "geek-e4",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is Superman's weakness?",
-      "options": [
-        "Kryptonite",
-        "Adamantium",
-        "Uru",
-        "Vibranium"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "geek-m1",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In The Hitchhiker's Guide to the Galaxy, what is the answer to life, the universe and everything?",
-      "options": [
-        "42",
-        "101",
-        "1337",
-        "7"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "geek-m2",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What power did Luffy get from his Devil Fruit in One Piece?",
-      "options": [
-        "Fire",
-        "Shadows",
-        "A rubber body",
-        "Ice"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "geek-m3",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Wolverine's skeleton is coated with which metal?",
-      "options": [
-        "Vibranium",
-        "Adamantium",
-        "Titanium",
-        "Uru"
-      ],
-      "answer": 1,
-      "note": "Vibranium is Captain America's shield."
-    },
-    {
-      "id": "geek-m4",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In Stranger Things, what is the dark parallel world called?",
-      "options": [
-        "The Shadow Realm",
-        "The Void",
-        "The Other Side",
-        "The Upside Down"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "geek-h1",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In Doctor Who, what does TARDIS stand for?",
-      "options": [
-        "Time And Relative Dimension In Space",
-        "Time And Relative Distance In Space",
-        "Time And Remote Dimension In Space",
-        "Temporal And Relative Dimension In Space"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "geek-h2",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In Death Note, which Shinigami drops the notebook into the human world?",
-      "options": [
-        "Kira",
-        "Ryuk",
-        "Misa",
-        "Rem"
-      ],
-      "answer": 1,
-      "note": "Kira is Light's alias; Misa is human."
-    },
-    {
-      "id": "geek-h3",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "What is 'Baby Yoda's' real name in The Mandalorian?",
-      "options": [
-        "Yaddle",
-        "Bo-Katan",
-        "Din",
-        "Grogu"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "geek-h4",
-      "category": "Anime, Comics & Sci-fi",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which manga series has sold the most copies ever?",
-      "options": [
-        "Naruto",
-        "Golgo 13",
-        "One Piece",
-        "Dragon Ball"
-      ],
-      "answer": 2,
-      "note": "Over 500 million copies."
-    },
-    {
-      "id": "screen-e1",
-      "category": "Movies & Shows",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "In The Matrix, which colour pill does Neo take?",
-      "options": [
-        "Green",
-        "Blue",
-        "Red",
-        "White"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "screen-e2",
-      "category": "Movies & Shows",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "In Finding Nemo, what kind of fish is Nemo?",
-      "options": [
-        "Angelfish",
-        "Blue tang",
-        "Pufferfish",
-        "Clownfish"
-      ],
-      "answer": 3,
-      "note": "Dory is the blue tang."
-    },
-    {
-      "id": "screen-e3",
-      "category": "Movies & Shows",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is the snowman called in Frozen?",
-      "options": [
-        "Olaf",
-        "Kristoff",
-        "Hans",
-        "Sven"
-      ],
-      "answer": 0,
-      "note": "Sven is the reindeer."
-    },
-    {
-      "id": "screen-e4",
-      "category": "Movies & Shows",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "In Squid Game, what is the first game the players play?",
-      "options": [
-        "Tug of war",
-        "Red Light, Green Light",
-        "Dalgona candy",
-        "Marbles"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "screen-m1",
-      "category": "Movies & Shows",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What was Pixar's first feature-length film?",
-      "options": [
-        "A Bug's Life",
-        "Toy Story",
-        "Finding Nemo",
-        "Monsters, Inc."
-      ],
-      "answer": 1,
-      "note": "1995."
-    },
-    {
-      "id": "screen-m2",
-      "category": "Movies & Shows",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In Back to the Future, how fast must the DeLorean go to travel in time?",
-      "options": [
-        "77 mph",
-        "121 mph",
-        "99 mph",
-        "88 mph"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "screen-m3",
-      "category": "Movies & Shows",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In Money Heist, what is the gang's mastermind called?",
-      "options": [
-        "The Professor",
-        "The Teacher",
-        "The Doctor",
-        "The Architect"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "screen-m4",
-      "category": "Movies & Shows",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In Breaking Bad, what alias does Walter White use?",
-      "options": [
-        "Pinkman",
-        "Saul",
-        "Heisenberg",
-        "Gus"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "screen-h1",
-      "category": "Movies & Shows",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "RRR's 'Naatu Naatu' won an Oscar in which category?",
-      "options": [
-        "Best Choreography",
-        "Best Original Song",
-        "Best International Feature",
-        "Best Visual Effects"
-      ],
-      "answer": 1,
-      "note": "2023. There is no Oscar for choreography."
-    },
-    {
-      "id": "screen-h2",
-      "category": "Movies & Shows",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which was the first non-English-language film to win the Best Picture Oscar?",
-      "options": [
-        "Crouching Tiger, Hidden Dragon",
-        "Life Is Beautiful",
-        "Parasite",
-        "Roma"
-      ],
-      "answer": 2,
-      "note": "2020."
-    },
-    {
-      "id": "screen-h3",
-      "category": "Movies & Shows",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Who directed Seven Samurai (1954)?",
-      "options": [
-        "Takeshi Kitano",
-        "Yasujiro Ozu",
-        "Hayao Miyazaki",
-        "Akira Kurosawa"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "screen-h4",
-      "category": "Movies & Shows",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In Game of Thrones, what is Jon Snow's birth name?",
-      "options": [
-        "Aegon Targaryen",
-        "Aemon Targaryen",
-        "Daeron Targaryen",
-        "Rhaegar Targaryen"
-      ],
-      "answer": 0,
-      "note": "Rhaegar is his father."
-    },
-    {
-      "id": "food-e1",
-      "category": "Food & Brands",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which coffee chain's logo is a twin-tailed siren?",
-      "options": [
-        "Dunkin'",
-        "Costa Coffee",
-        "Tim Hortons",
-        "Starbucks"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "food-e2",
-      "category": "Food & Brands",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Pizza Margherita comes from which country?",
-      "options": [
-        "Italy",
-        "France",
-        "Spain",
-        "Greece"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "food-e3",
-      "category": "Food & Brands",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Guacamole is mainly made from which fruit?",
-      "options": [
-        "Lime",
-        "Green pepper",
-        "Avocado",
-        "Pea"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "food-e4",
-      "category": "Food & Brands",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is McDonald's big yellow 'M' called?",
-      "options": [
-        "The Yellow Loop",
-        "The Golden Arches",
-        "The Twin Peaks",
-        "The Big M"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "food-m1",
-      "category": "Food & Brands",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Japanese miso paste is made mainly from what?",
-      "options": [
-        "Soybeans",
-        "Fish",
-        "Rice",
-        "Seaweed"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "food-m2",
-      "category": "Food & Brands",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "IKEA is partly named after its founder. What was his first name?",
-      "options": [
-        "Ivar",
-        "Ingvar",
-        "Ingmar",
-        "Ivan"
-      ],
-      "answer": 1,
-      "note": "Ingvar Kamprad, Elmtaryd, Agunnaryd."
-    },
-    {
-      "id": "food-m3",
-      "category": "Food & Brands",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What did the 'G' in Parle-G originally stand for?",
-      "options": [
-        "Genius",
-        "Grain",
-        "Gold",
-        "Glucose"
-      ],
-      "answer": 3,
-      "note": "Parle now says it means Genius."
-    },
-    {
-      "id": "food-m4",
-      "category": "Food & Brands",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Coca-Cola was first sold as what?",
-      "options": [
-        "A beer",
-        "A coffee substitute",
-        "A medicine",
-        "A sports drink"
-      ],
-      "answer": 2,
-      "note": "1886, as a 'nerve tonic'."
-    },
-    {
-      "id": "food-h1",
-      "category": "Food & Brands",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which country grows the most vanilla?",
-      "options": [
-        "Mexico",
-        "Madagascar",
-        "Indonesia",
-        "India"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "food-h2",
-      "category": "Food & Brands",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Tempura cooking was brought to Japan by traders from which country?",
-      "options": [
-        "Netherlands",
-        "Spain",
-        "Portugal",
-        "China"
-      ],
-      "answer": 2,
-      "note": "16th century."
-    },
-    {
-      "id": "food-h3",
-      "category": "Food & Brands",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In the Amazon logo, the arrow points from A to which letter?",
-      "options": [
-        "O",
-        "M",
-        "N",
-        "Z"
-      ],
-      "answer": 3,
-      "note": "They sell everything from A to Z."
-    },
-    {
-      "id": "food-h4",
-      "category": "Food & Brands",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "The shape of a Toblerone bar is said to echo which mountain?",
-      "options": [
-        "Matterhorn",
-        "Eiger",
-        "Mont Blanc",
-        "Jungfrau"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "tech-e1",
-      "category": "Tech & Gadgets",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What does USB stand for?",
-      "options": [
-        "Universal Serial Bus",
-        "Unified Serial Bridge",
-        "Universal Signal Bus",
-        "Universal System Bus"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "tech-e2",
-      "category": "Tech & Gadgets",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which company makes Pixel phones?",
-      "options": [
-        "Samsung",
-        "OnePlus",
-        "Motorola",
-        "Google"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "tech-e3",
-      "category": "Tech & Gadgets",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What does Ctrl+Z usually do?",
-      "options": [
-        "Cut",
-        "Redo",
-        "Undo",
-        "Zoom"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "tech-e4",
-      "category": "Tech & Gadgets",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which app's logo is a white ghost on yellow?",
-      "options": [
-        "Telegram",
-        "Snapchat",
-        "Discord",
-        "Signal"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "tech-m1",
-      "category": "Tech & Gadgets",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "The Python programming language is named after what?",
-      "options": [
-        "A video game",
-        "A Greek myth",
-        "A snake",
-        "A comedy group"
-      ],
-      "answer": 3,
-      "note": "Monty Python."
-    },
-    {
-      "id": "tech-m2",
-      "category": "Tech & Gadgets",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "What was Apple's first product?",
-      "options": [
-        "Apple II",
-        "Apple I computer",
-        "Macintosh",
-        "iPod"
-      ],
-      "answer": 1,
-      "note": "1976."
-    },
-    {
-      "id": "tech-m3",
-      "category": "Tech & Gadgets",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Sundar Pichai studied engineering at which IIT?",
-      "options": [
-        "IIT Kharagpur",
-        "IIT Madras",
-        "IIT Bombay",
-        "IIT Delhi"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "tech-m4",
-      "category": "Tech & Gadgets",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Bluetooth is named after a king from which country?",
-      "options": [
-        "Iceland",
-        "Sweden",
-        "Denmark",
-        "Norway"
-      ],
-      "answer": 2,
-      "note": "Harald 'Bluetooth' Gormsson."
-    },
-    {
-      "id": "tech-h1",
-      "category": "Tech & Gadgets",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "The C programming language was named as the successor to which language?",
-      "options": [
-        "Q",
-        "A",
-        "B",
-        "D"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "tech-h2",
-      "category": "Tech & Gadgets",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which Indian-American engineer co-invented USB?",
-      "options": [
-        "Narayana Murthy",
-        "Sabeer Bhatia",
-        "Vinod Dham",
-        "Ajay Bhatt"
-      ],
-      "answer": 3,
-      "note": "Vinod Dham led the Pentium; Sabeer Bhatia co-founded Hotmail."
-    },
-    {
-      "id": "tech-h3",
-      "category": "Tech & Gadgets",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "In what year did the first Android phone come out?",
-      "options": [
-        "2008",
-        "2005",
-        "2010",
-        "2007"
-      ],
-      "answer": 0,
-      "note": "The HTC Dream, also called the T-Mobile G1."
-    },
-    {
-      "id": "tech-h4",
-      "category": "Tech & Gadgets",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "What was Amazon's original name?",
-      "options": [
-        "Shelfie",
-        "Cadabra",
-        "BookCloud",
-        "Nile"
-      ],
-      "answer": 1,
-      "note": "Dropped because it sounded like 'cadaver'."
-    },
-    {
-      "id": "space-e1",
-      "category": "Space & Weird Science",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which ISRO mission landed near the Moon's south pole in 2023?",
-      "options": [
-        "Chandrayaan-3",
-        "Aditya-L1",
-        "Chandrayaan-2",
-        "Mangalyaan"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "space-e2",
-      "category": "Space & Weird Science",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which planet has the Great Red Spot?",
-      "options": [
-        "Saturn",
-        "Jupiter",
-        "Neptune",
-        "Mars"
-      ],
-      "answer": 1
-    },
-    {
-      "id": "space-e3",
-      "category": "Space & Weird Science",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "What is a baby kangaroo called?",
-      "options": [
-        "Pup",
-        "Kit",
-        "Joey",
-        "Cub"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "space-e4",
-      "category": "Space & Weird Science",
-      "difficulty": "easy",
-      "payout": 1,
-      "question": "Which is the hottest planet in the Solar System?",
-      "options": [
-        "Jupiter",
-        "Mars",
-        "Mercury",
-        "Venus"
-      ],
-      "answer": 3,
-      "note": "Its thick atmosphere traps heat, so it beats Mercury."
-    },
-    {
-      "id": "space-m1",
-      "category": "Space & Weird Science",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "How many hearts does an octopus have?",
-      "options": [
-        "1",
-        "4",
-        "3",
-        "2"
-      ],
-      "answer": 2
-    },
-    {
-      "id": "space-m2",
-      "category": "Space & Weird Science",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "India's Mars mission, Mangalyaan, famously cost less than which Hollywood film?",
-      "options": [
-        "Gravity",
-        "Avatar",
-        "Interstellar",
-        "The Martian"
-      ],
-      "answer": 0
-    },
-    {
-      "id": "space-m3",
-      "category": "Space & Weird Science",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "Which tiny animal can survive in the vacuum of space?",
-      "options": [
-        "Cockroach",
-        "Axolotl",
-        "Jellyfish",
-        "Tardigrade"
-      ],
-      "answer": 3
-    },
-    {
-      "id": "space-m4",
-      "category": "Space & Weird Science",
-      "difficulty": "medium",
-      "payout": 2,
-      "question": "In what year was Pluto downgraded to a dwarf planet?",
-      "options": [
-        "2010",
-        "2006",
+        "1995",
+        "1996",
         "1998",
-        "2001"
+        "1999"
       ],
       "answer": 1
     },
     {
-      "id": "space-h1",
-      "category": "Space & Weird Science",
-      "difficulty": "hard",
+      "id": "game-t2",
+      "category": "Gaming",
+      "tier": "triple",
       "payout": 3,
-      "question": "Bananas are slightly radioactive because of which element?",
+      "question": "What is Link's horse called in The Legend of Zelda?",
       "options": [
-        "Uranium",
-        "Radium",
-        "Potassium",
-        "Iodine"
+        "Shadowfax",
+        "Agro",
+        "Epona",
+        "Roach"
       ],
       "answer": 2,
-      "note": "Potassium-40."
+      "note": "Agro is from Shadow of the Colossus, Roach from The Witcher."
     },
     {
-      "id": "space-h2",
-      "category": "Space & Weird Science",
-      "difficulty": "hard",
+      "id": "game-t3",
+      "category": "Gaming",
+      "tier": "triple",
       "payout": 3,
-      "question": "Which was the first country to reach Mars orbit on its first try?",
+      "question": "What is Master Chief's Spartan designation in Halo?",
       "options": [
-        "China",
-        "India",
-        "Japan",
-        "Russia"
-      ],
-      "answer": 1,
-      "note": "Mangalyaan, 2014."
-    },
-    {
-      "id": "space-h3",
-      "category": "Space & Weird Science",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "The upper mass limit for a white dwarf star is named after which Indian scientist?",
-      "options": [
-        "Subrahmanyan Chandrasekhar",
-        "C. V. Raman",
-        "Meghnad Saha",
-        "Satyendra Nath Bose"
+        "John-117",
+        "Spartan-001",
+        "John-118",
+        "John-101"
       ],
       "answer": 0
     },
     {
-      "id": "space-h4",
-      "category": "Space & Weird Science",
-      "difficulty": "hard",
-      "payout": 3,
-      "question": "Which family of particles is named after Satyendra Nath Bose?",
+      "id": "geek-s1",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "single",
+      "payout": 1,
+      "question": "In Spirited Away, what name is Chihiro given at the bathhouse?",
       "options": [
-        "Quarks",
-        "Fermions",
-        "Muons",
-        "Bosons"
+        "Sen",
+        "Kiki",
+        "Haku",
+        "Lin"
       ],
-      "answer": 3,
-      "note": "Fermions are named after Enrico Fermi."
-    }
-  ],
-  "final_wager": [
-    {
-      "id": "final-1",
-      "question": "Which letter doesn't appear in any US state name?",
-      "options": [
-        "Q",
-        "X",
-        "J",
-        "Z"
-      ],
-      "answer": 0,
-      "note": "J is in New Jersey, X in Texas, Z in Arizona."
+      "answer": 0
     },
     {
-      "id": "final-2",
-      "question": "How many Infinity Stones are there in the MCU?",
+      "id": "geek-s2",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "single",
+      "payout": 1,
+      "question": "What is Goku's Saiyan birth name?",
+      "options": [
+        "Raditz",
+        "Kakarot",
+        "Tarble",
+        "Bardock"
+      ],
+      "answer": 1,
+      "note": "Raditz is his brother, Bardock his father."
+    },
+    {
+      "id": "geek-s3",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "single",
+      "payout": 1,
+      "question": "What is the spaceship called in Alien (1979)?",
+      "options": [
+        "Covenant",
+        "Sulaco",
+        "Prometheus",
+        "Nostromo"
+      ],
+      "answer": 3,
+      "note": "The Sulaco is from Aliens (1986)."
+    },
+    {
+      "id": "geek-d1",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "double",
+      "payout": 2,
+      "question": "In Hunter x Hunter, what is the power system called?",
+      "options": [
+        "Ki",
+        "Nen",
+        "Chakra",
+        "Haki"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geek-d2",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "double",
+      "payout": 2,
+      "question": "In Neon Genesis Evangelion, which Eva does Shinji pilot?",
+      "options": [
+        "Unit-02",
+        "Unit-00",
+        "Unit-01",
+        "Unit-03"
+      ],
+      "answer": 2,
+      "note": "Rei pilots Unit-00, Asuka Unit-02."
+    },
+    {
+      "id": "geek-d3",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "double",
+      "payout": 2,
+      "question": "What was Tony Stark's AI assistant before FRIDAY?",
+      "options": [
+        "JARVIS",
+        "EDITH",
+        "ULTRON",
+        "KAREN"
+      ],
+      "answer": 0,
+      "note": "EDITH is in the glasses; KAREN is in Spider-Man's suit."
+    },
+    {
+      "id": "geek-t1",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "triple",
+      "payout": 3,
+      "question": "In Dune, what is the other name for 'the spice'?",
+      "options": [
+        "Elacca",
+        "Semuta",
+        "Melange",
+        "Sapho"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geek-t2",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "triple",
+      "payout": 3,
+      "question": "In Attack on Titan, how many walls protect humanity?",
       "options": [
         "5",
-        "7",
-        "9",
-        "6"
+        "4",
+        "2",
+        "3"
       ],
-      "answer": 3
+      "answer": 3,
+      "note": "Maria, Rose and Sina."
     },
     {
-      "id": "final-3",
-      "question": "What does the 'G' in 5G stand for?",
+      "id": "geek-t3",
+      "category": "Anime, Comics & Sci-fi",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Where is the 1988 anime film Akira set?",
       "options": [
-        "Gigabit",
-        "Global",
-        "Gateway",
-        "Generation"
+        "Neo-Osaka",
+        "Neo-Tokyo",
+        "Neo-Kyoto",
+        "Tokyo-3"
       ],
-      "answer": 3
+      "answer": 1,
+      "note": "Tokyo-3 is from Evangelion."
     },
     {
-      "id": "final-4",
-      "question": "Which animal does cube-shaped poop?",
+      "id": "screen-s1",
+      "category": "Movies & Shows",
+      "tier": "single",
+      "payout": 1,
+      "question": "In Pulp Fiction, what is inside the glowing briefcase?",
       "options": [
-        "Sloth",
-        "Wombat",
-        "Panda",
-        "Koala"
+        "Diamonds",
+        "It's never revealed",
+        "Gold bars",
+        "A stolen painting"
       ],
       "answer": 1
     },
     {
-      "id": "final-5",
-      "question": "Which of these colours is NOT in Google's logo?",
+      "id": "screen-s2",
+      "category": "Movies & Shows",
+      "tier": "single",
+      "payout": 1,
+      "question": "Which film features the computer HAL 9000?",
       "options": [
-        "Purple",
-        "Yellow",
-        "Green",
-        "Red"
+        "2001: A Space Odyssey",
+        "Ex Machina",
+        "Blade Runner",
+        "Alien"
       ],
       "answer": 0
     },
     {
-      "id": "final-6",
-      "question": "Which Indian film was nominated for the Best Foreign Language Film Oscar in 2002?",
+      "id": "screen-s3",
+      "category": "Movies & Shows",
+      "tier": "single",
+      "payout": 1,
+      "question": "In Friends, what is Joey's stuffed penguin called?",
       "options": [
-        "Dil Chahta Hai",
-        "Devdas",
-        "Lagaan",
-        "Taare Zameen Par"
+        "Waddles",
+        "Huggy",
+        "Hugsy",
+        "Pengy"
       ],
       "answer": 2
     },
     {
-      "id": "final-7",
-      "question": "The 'Hello, World!' tradition was made famous by a 1978 book about which language?",
+      "id": "screen-d1",
+      "category": "Movies & Shows",
+      "tier": "double",
+      "payout": 2,
+      "question": "Who directed Oldboy (2003)?",
       "options": [
-        "Java",
-        "C",
-        "Python",
-        "BASIC"
+        "Hong Sang-soo",
+        "Bong Joon-ho",
+        "Kim Ki-duk",
+        "Park Chan-wook"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "screen-d2",
+      "category": "Movies & Shows",
+      "tier": "double",
+      "payout": 2,
+      "question": "In Inception, what object does Cobb use as his totem?",
+      "options": [
+        "A poker chip",
+        "A chess bishop",
+        "A spinning top",
+        "A loaded die"
+      ],
+      "answer": 2,
+      "note": "Arthur's is the die, Ariadne's the bishop."
+    },
+    {
+      "id": "screen-d3",
+      "category": "Movies & Shows",
+      "tier": "double",
+      "payout": 2,
+      "question": "In Breaking Bad, what is Gus Fring's chicken chain called?",
+      "options": [
+        "El Pollo Loco",
+        "Los Pollos Hermanos",
+        "Pollo Tropical",
+        "Los Hermanos Pollos"
       ],
       "answer": 1,
-      "note": "The C Programming Language, by Kernighan and Ritchie."
+      "note": "The second and third are real chains."
     },
     {
-      "id": "final-8",
-      "question": "What is India's national aquatic animal?",
+      "id": "screen-t1",
+      "category": "Movies & Shows",
+      "tier": "triple",
+      "payout": 3,
+      "question": "In The Shawshank Redemption, whose poster covers Andy's tunnel at the end?",
       "options": [
-        "Dugong",
-        "Olive ridley turtle",
-        "Ganges river dolphin",
-        "Gharial"
+        "Jane Russell",
+        "Rita Hayworth",
+        "Raquel Welch",
+        "Marilyn Monroe"
+      ],
+      "answer": 2,
+      "note": "Rita Hayworth came first, then Marilyn Monroe."
+    },
+    {
+      "id": "screen-t2",
+      "category": "Movies & Shows",
+      "tier": "triple",
+      "payout": 3,
+      "question": "How much prize money was on offer in Squid Game season 1?",
+      "options": [
+        "456 billion won",
+        "4.56 billion won",
+        "45.6 million won",
+        "45.6 billion won"
+      ],
+      "answer": 3,
+      "note": "100 million won per player × 456."
+    },
+    {
+      "id": "screen-t3",
+      "category": "Movies & Shows",
+      "tier": "triple",
+      "payout": 3,
+      "question": "How many Oscars did Titanic (1997) win?",
+      "options": [
+        "11",
+        "12",
+        "14",
+        "9"
+      ],
+      "answer": 0,
+      "note": "It had 14 nominations."
+    },
+    {
+      "id": "food-s1",
+      "category": "Food & Brands",
+      "tier": "single",
+      "payout": 1,
+      "question": "Which company's logo hides an arrow between two of its letters?",
+      "options": [
+        "DHL",
+        "FedEx",
+        "Exxon",
+        "Expedia"
+      ],
+      "answer": 1,
+      "note": "Between the E and the x."
+    },
+    {
+      "id": "food-s2",
+      "category": "Food & Brands",
+      "tier": "single",
+      "payout": 1,
+      "question": "What is the moustached Pringles mascot called?",
+      "options": [
+        "Mr. Crisp",
+        "Pringle Pete",
+        "Baron von Chips",
+        "Julius Pringles"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-s3",
+      "category": "Food & Brands",
+      "tier": "single",
+      "payout": 1,
+      "question": "Instant noodles were invented in which country?",
+      "options": [
+        "Taiwan",
+        "China",
+        "Japan",
+        "South Korea"
+      ],
+      "answer": 2,
+      "note": "Momofuku Ando, 1958."
+    },
+    {
+      "id": "food-d1",
+      "category": "Food & Brands",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which fruit goes into Worcestershire sauce?",
+      "options": [
+        "Pineapple",
+        "Lime",
+        "Mango",
+        "Tamarind"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-d2",
+      "category": "Food & Brands",
+      "tier": "double",
+      "payout": 2,
+      "question": "Starbucks is named after a character in which novel?",
+      "options": [
+        "Moby-Dick",
+        "The Old Man and the Sea",
+        "Treasure Island",
+        "Robinson Crusoe"
+      ],
+      "answer": 0,
+      "note": "Starbuck is the first mate."
+    },
+    {
+      "id": "food-d3",
+      "category": "Food & Brands",
+      "tier": "double",
+      "payout": 2,
+      "question": "What was Pepsi originally called?",
+      "options": [
+        "Caleb's Cola",
+        "Kola Tonic",
+        "Brad's Drink",
+        "Pep Cola"
+      ],
+      "answer": 2,
+      "note": "1893, by pharmacist Caleb Bradham."
+    },
+    {
+      "id": "food-t1",
+      "category": "Food & Brands",
+      "tier": "triple",
+      "payout": 3,
+      "question": "What does the name 'Häagen-Dazs' mean?",
+      "options": [
+        "Cold heart in Swedish",
+        "Nothing, it's made up",
+        "Royal cream in Danish",
+        "Fresh ice in Dutch"
+      ],
+      "answer": 1,
+      "note": "Invented in New York to sound Scandinavian."
+    },
+    {
+      "id": "food-t2",
+      "category": "Food & Brands",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Which country produces the most saffron?",
+      "options": [
+        "Spain",
+        "Afghanistan",
+        "India",
+        "Iran"
+      ],
+      "answer": 3,
+      "note": "Around 90% of the world's supply."
+    },
+    {
+      "id": "food-t3",
+      "category": "Food & Brands",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Which car brand's logo shows the Pleiades star cluster?",
+      "options": [
+        "Subaru",
+        "Infiniti",
+        "Mazda",
+        "Mitsubishi"
+      ],
+      "answer": 0,
+      "note": "Subaru is Japanese for the Pleiades."
+    },
+    {
+      "id": "tech-s1",
+      "category": "Tech & Gadgets",
+      "tier": "single",
+      "payout": 1,
+      "question": "Which company sold the first commercial mobile phone, the DynaTAC?",
+      "options": [
+        "Ericsson",
+        "Siemens",
+        "Motorola",
+        "Nokia"
+      ],
+      "answer": 2,
+      "note": "1983."
+    },
+    {
+      "id": "tech-s2",
+      "category": "Tech & Gadgets",
+      "tier": "single",
+      "payout": 1,
+      "question": "Who is often called the first computer programmer?",
+      "options": [
+        "Alan Turing",
+        "Grace Hopper",
+        "Charles Babbage",
+        "Ada Lovelace"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-s3",
+      "category": "Tech & Gadgets",
+      "tier": "single",
+      "payout": 1,
+      "question": "What does SQL stand for?",
+      "options": [
+        "Structured Query Language",
+        "Sequential Query Language",
+        "Simple Query Language",
+        "Standard Query Logic"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-d1",
+      "category": "Tech & Gadgets",
+      "tier": "double",
+      "payout": 2,
+      "question": "Who sent the first email between two computers, in 1971?",
+      "options": [
+        "Larry Page",
+        "Ray Tomlinson",
+        "Vint Cerf",
+        "Tim Berners-Lee"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-d2",
+      "category": "Tech & Gadgets",
+      "tier": "double",
+      "payout": 2,
+      "question": "What was the first message ever sent over ARPANET?",
+      "options": [
+        "LO",
+        "HI",
+        "LOGIN",
+        "TEST"
+      ],
+      "answer": 0,
+      "note": "They meant to type LOGIN, but the system crashed after two letters."
+    },
+    {
+      "id": "tech-d3",
+      "category": "Tech & Gadgets",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which language did Brendan Eich create in about 10 days?",
+      "options": [
+        "PHP",
+        "Perl",
+        "Ruby",
+        "JavaScript"
+      ],
+      "answer": 3,
+      "note": "1995, at Netscape."
+    },
+    {
+      "id": "tech-t1",
+      "category": "Tech & Gadgets",
+      "tier": "triple",
+      "payout": 3,
+      "question": "What does GNU stand for?",
+      "options": [
+        "GNU's Not Unix",
+        "GNU's New Unix",
+        "Global Network Unix",
+        "General Network Utility"
+      ],
+      "answer": 0,
+      "note": "A recursive acronym."
+    },
+    {
+      "id": "tech-t2",
+      "category": "Tech & Gadgets",
+      "tier": "triple",
+      "payout": 3,
+      "question": "What was the first computer virus for IBM PCs, from 1986?",
+      "options": [
+        "Creeper",
+        "Melissa",
+        "Brain",
+        "ILOVEYOU"
+      ],
+      "answer": 2,
+      "note": "Written by two brothers in Lahore."
+    },
+    {
+      "id": "tech-t3",
+      "category": "Tech & Gadgets",
+      "tier": "triple",
+      "payout": 3,
+      "question": "How many bytes are in a kibibyte?",
+      "options": [
+        "1000",
+        "1024",
+        "2048",
+        "1048"
+      ],
+      "answer": 1,
+      "note": "A kilobyte is officially 1000."
+    },
+    {
+      "id": "space-s1",
+      "category": "Space & Weird Science",
+      "tier": "single",
+      "payout": 1,
+      "question": "What is the largest volcano in the Solar System?",
+      "options": [
+        "Maxwell Montes",
+        "Valles Marineris",
+        "Mauna Kea",
+        "Olympus Mons"
+      ],
+      "answer": 3,
+      "note": "On Mars. Valles Marineris is a canyon."
+    },
+    {
+      "id": "space-s2",
+      "category": "Space & Weird Science",
+      "tier": "single",
+      "payout": 1,
+      "question": "Which ISRO mission was built to study the Sun?",
+      "options": [
+        "Mangalyaan",
+        "Aditya-L1",
+        "Chandrayaan-3",
+        "Astrosat"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-s3",
+      "category": "Space & Weird Science",
+      "tier": "single",
+      "payout": 1,
+      "question": "What is the hardest substance in the human body?",
+      "options": [
+        "Tooth enamel",
+        "Fingernails",
+        "Cartilage",
+        "Bone"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-d1",
+      "category": "Space & Weird Science",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which is the only moon with a thick atmosphere?",
+      "options": [
+        "Ganymede",
+        "Titan",
+        "Io",
+        "Europa"
+      ],
+      "answer": 1,
+      "note": "Saturn's largest moon."
+    },
+    {
+      "id": "space-d2",
+      "category": "Space & Weird Science",
+      "tier": "double",
+      "payout": 2,
+      "question": "Which planet is less dense than water?",
+      "options": [
+        "Uranus",
+        "Jupiter",
+        "Saturn",
+        "Neptune"
       ],
       "answer": 2
+    },
+    {
+      "id": "space-d3",
+      "category": "Space & Weird Science",
+      "tier": "double",
+      "payout": 2,
+      "question": "What colour is a polar bear's skin?",
+      "options": [
+        "Black",
+        "Grey",
+        "White",
+        "Pink"
+      ],
+      "answer": 0,
+      "note": "Its fur is actually see-through, not white."
+    },
+    {
+      "id": "space-t1",
+      "category": "Space & Weird Science",
+      "tier": "triple",
+      "payout": 3,
+      "question": "On which planet is a day longer than its year?",
+      "options": [
+        "Neptune",
+        "Mars",
+        "Venus",
+        "Mercury"
+      ],
+      "answer": 2,
+      "note": "243 Earth days to spin once, 225 to orbit."
+    },
+    {
+      "id": "space-t2",
+      "category": "Space & Weird Science",
+      "tier": "triple",
+      "payout": 3,
+      "question": "At what height does the Kármán line, the usual edge of space, sit?",
+      "options": [
+        "1,000 km",
+        "100 km",
+        "400 km",
+        "50 km"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-t3",
+      "category": "Space & Weird Science",
+      "tier": "triple",
+      "payout": 3,
+      "question": "Which element is named after the planet discovered in 1781?",
+      "options": [
+        "Cerium",
+        "Neptunium",
+        "Plutonium",
+        "Uranium"
+      ],
+      "answer": 3,
+      "note": "Uranus. Cerium is named after Ceres (1801)."
+    }
+  ],
+  "rebus": [
+    {
+      "id": "rebus-1",
+      "puzzle": "🌧️ 🎀",
+      "answer": "Rainbow",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-2",
+      "puzzle": "🔥 🦊",
+      "answer": "Firefox",
+      "kind": "tech"
+    },
+    {
+      "id": "rebus-3",
+      "puzzle": "🧈 🪰",
+      "answer": "Butterfly",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-4",
+      "puzzle": "⭐ 🐟",
+      "answer": "Starfish",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-5",
+      "puzzle": "🔥 🧱",
+      "answer": "Firewall",
+      "kind": "tech"
+    },
+    {
+      "id": "rebus-6",
+      "puzzle": "🧠 ⛈️",
+      "answer": "Brainstorm",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-7",
+      "puzzle": "🐻 🦶",
+      "answer": "Barefoot",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-8",
+      "puzzle": "🐮 👦",
+      "answer": "Cowboy",
+      "kind": "word"
+    },
+    {
+      "id": "rebus-9",
+      "puzzle": "🐍 💻",
+      "answer": "Python",
+      "kind": "tech"
+    },
+    {
+      "id": "rebus-10",
+      "puzzle": "🕷️ 👨",
+      "answer": "Spider-Man",
+      "kind": "movie"
+    },
+    {
+      "id": "rebus-11",
+      "puzzle": "🚢 🧊 💔",
+      "answer": "Titanic",
+      "kind": "movie"
+    },
+    {
+      "id": "rebus-12",
+      "puzzle": "🧊 ⏳",
+      "answer": "Ice Age",
+      "kind": "movie"
+    },
+    {
+      "id": "rebus-13",
+      "puzzle": "🦁 👑",
+      "answer": "The Lion King",
+      "kind": "movie"
+    },
+    {
+      "id": "rebus-14",
+      "puzzle": "🐠 🔍",
+      "answer": "Finding Nemo",
+      "kind": "movie"
+    },
+    {
+      "id": "rebus-15",
+      "puzzle": "👁️ ❤️ 🗽",
+      "answer": "I love New York",
+      "kind": "phrase"
     }
   ],
   "closest_guess": [
@@ -1576,33 +1235,5 @@
       "question": "In what year did India adopt the ₹ symbol?",
       "answer": 2010
     }
-  ],
-  "eye_test": {
-    "note": "Targets for the Eye Test wildcard; the build can also randomise within these ranges.",
-    "angle_degrees": [
-      15,
-      23,
-      37,
-      52,
-      68,
-      81,
-      104,
-      127,
-      143,
-      166
-    ],
-    "count_dots": {
-      "min": 12,
-      "max": 60,
-      "flash_ms": 1000
-    },
-    "split": [
-      "horizontal line",
-      "vertical line",
-      "diagonal line",
-      "circle (area)",
-      "triangle (area)",
-      "irregular blob (area)"
-    ]
-  }
+  ]
 }
