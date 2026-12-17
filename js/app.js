@@ -199,6 +199,12 @@
           run: function () { dispatch({ type: 'press', press: false }); } });
         break;
       }
+      case 'steal': {
+        var n = Object.keys(t.steal.picks).length;
+        out.push({ k: 'Enter', label: 'Reveal the answer', sub: n ? n + ' stealing' : 'nobody is stealing', cls: 'go big',
+          run: function () { dispatch({ type: 'stealLock' }); } });
+        break;
+      }
       case 'reveal':
         out.push({ k: 'Enter', label: 'Next turn', run: go, cls: 'go' });
         break;
@@ -277,9 +283,12 @@
       }
       case 'answer': return { who: t.answerer, what: 'Say your answer out loud', rule: 'Driver: lock it in with A, B, C or D.' };
       case 'press': return { who: t.answerer, what: 'Double down or hold?', rule: 'Doubling down doubles your bet and every Doubt. Backs stay the same.' };
+      case 'steal': return { what: 'Steal! Who knows the real answer?', rule: 'Everyone else: tap one of the other answers, or pass. Joining costs ' + C.stealJoin + ', ghosts join free.' };
       case 'reveal':
         if (t.folded) return { what: P(t.answerer).name + ' folds', rule: 'Marbles are paid. Next turn when you’re ready.' };
-        return { what: t.right ? 'Right! ' + P(t.answerer).name + ' knew it' : 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        if (t.right) return { what: 'Right! ' + P(t.answerer).name + ' knew it', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        if (t.steal && (t.steal.winners.length || t.steal.revived.length)) return { what: 'Stolen!', rule: 'Marbles are paid. Next turn when you’re ready.' };
+        return { what: 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Marbles are paid. Next turn when you’re ready.' };
       case 'show': return { what: 'Show round: everyone shout it out', rule: 'Spectators too. The first answer the group agrees on counts.' };
       case 'checkpoint': return { what: 'Checkpoint: ' + g.places[g.set] + ' done', rule: 'Fewest marbles turns into a ghost.' };
       case 'revive': {
@@ -341,6 +350,7 @@
       if (t.stake) return 'claims ' + t.stake + (t.pressed ? ', doubled down' : '');
       return 'deciding';
     }
+    if (g.phase === 'steal' && t.steal && t.steal.picks[id] !== undefined) return 'steals with ' + letter(t.steal.picks[id]);
     var b = t.bets[id];
     if (b) {
       if (b.move === 'pass') return 'passes';
@@ -363,7 +373,7 @@
   // What a player has in hand right now: stakes already rolled into the jar leave the seat.
   function inHand(id) {
     var held = P(id).marbles;
-    stakes().forEach(function (st) { if (st.id === id) held -= st.amount; });
+    stakes().forEach(function (st) { if (st.id === id && !st.paid) held -= st.amount; });
     return Math.max(0, held);
   }
 
@@ -421,6 +431,11 @@
 
   function stakes() {
     var g = game, t = g.turn, out = [];
+    if (t && g.phase === 'steal') {
+      if (t.steal.pot) out.push({ id: t.answerer, amount: t.steal.pot, paid: true });
+      Object.keys(t.steal.picks).forEach(function (k) { if (!P(+k).ghost) out.push({ id: +k, amount: C.stealJoin }); });
+      return out;
+    }
     if (!t || ['bets', 'answer', 'press'].indexOf(g.phase) === -1) return out;
     if (t.stake) out.push({ id: t.answerer, amount: t.stake * (t.pressed ? 2 : 1) });
     Object.keys(t.bets).forEach(function (k) {
@@ -449,7 +464,7 @@
     }).join('');
     el.innerHTML =
       '<div class="jar-total">' + total + '</div>' +
-      '<div class="jar-label">' + (total ? 'on the table' : 'bets roll in here') + '</div>' +
+      '<div class="jar-label">' + (game.phase === 'steal' ? 'steal pot' : total ? 'on the table' : 'bets roll in here') + '</div>' +
       '<div class="jar-lip"></div><div class="jar-glass" id="jar-glass"><div class="pile">' + pile + '</div></div>';
   }
 
@@ -492,6 +507,96 @@
     }
   }
 
+  function winnersOf(t) {
+    return Object.keys(t.deltas).filter(function (k) { return t.deltas[k] > 0; })
+      .map(function (k) { return { id: +k, amount: t.deltas[k] }; });
+  }
+
+  // ---------- celebrations: big word, confetti, +N over each winner, sound ----------
+
+  function celebrate(word, wins, quiet) {
+    sfx(quiet ? 'coins' : 'win');
+    wins.forEach(function (w, i) {
+      var seat = seatEl(w.id);
+      if (!seat) return;
+      seat.classList.remove('win'); void seat.offsetWidth; seat.classList.add('win');
+      setTimeout(function () { seat.classList.remove('win'); }, 1800);
+      var r = seat.getBoundingClientRect();
+      var plus = document.createElement('div');
+      plus.className = 'plus';
+      plus.style.left = (r.left + r.width / 2) + 'px';
+      plus.style.top = r.top + 'px';
+      plus.style.setProperty('--c', seatOf(w.id).color);
+      plus.textContent = w.label || '+' + w.amount;
+      plus.style.animationDelay = (200 + i * 120) + 'ms';
+      $('fx').appendChild(plus);
+      setTimeout(function () { plus.remove(); }, 2600);
+    });
+    if (quiet || reduceMotion) return;
+    var big = document.createElement('div');
+    big.className = 'burst';
+    big.innerHTML = '<div class="rays"></div><div class="word">' + esc(word) + '</div>';
+    $('fx').appendChild(big);
+    setTimeout(function () { big.remove(); }, 1700);
+    var cols = ['#FF5D73', '#FFD23F', '#58B6F0', '#2FA35B', '#9A55D6', '#fff'];
+    var W = innerWidth, H = innerHeight;
+    for (var i = 0; i < 70; i++) {
+      var c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.background = cols[i % cols.length];
+      $('fx').appendChild(c);
+      var x0 = W / 2 + (Math.random() - 0.5) * 120, y0 = H * 0.42;
+      var ang = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 420;
+      var x1 = x0 + Math.cos(ang) * sp, y1 = y0 + Math.sin(ang) * sp * 0.6 - 120;
+      var anim = c.animate([
+        { transform: 'translate(' + x0 + 'px,' + y0 + 'px) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px) rotate(' + (Math.random() * 540) + 'deg)', opacity: 1, offset: 0.45 },
+        { transform: 'translate(' + (x1 + (Math.random() - 0.5) * 80) + 'px,' + (H + 40) + 'px) rotate(' + (Math.random() * 900) + 'deg)', opacity: 0.9 }
+      ], { duration: 1600 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' });
+      anim.onfinish = (function (el) { return function () { el.remove(); }; })(c);
+    }
+  }
+
+  // Tiny synth: no audio files. M mutes.
+  var audio = null;
+  var muted = false;
+  try { muted = localStorage.getItem('lockin-muted') === '1'; } catch (e) { /* ignore */ }
+  function tone(f, at, dur, type, vol) {
+    var a = audio, o = a.createOscillator(), gn = a.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(f, a.currentTime + at);
+    gn.gain.setValueAtTime(0.0001, a.currentTime + at);
+    gn.gain.exponentialRampToValueAtTime(vol || 0.08, a.currentTime + at + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + dur);
+    o.connect(gn); gn.connect(a.destination);
+    o.start(a.currentTime + at); o.stop(a.currentTime + at + dur + 0.02);
+  }
+  function sfx(kind) {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { return; }
+    if (kind === 'win') {
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.09, 0.22); });
+      tone(1319, 0.38, 0.5, 'triangle', 0.1);
+      for (var i = 0; i < 8; i++) tone(1800 + Math.random() * 1200, 0.5 + i * 0.06, 0.05, 'sine', 0.05);
+    } else if (kind === 'coins') {
+      for (var j = 0; j < 6; j++) tone(1600 + Math.random() * 1400, 0.15 + j * 0.06, 0.05, 'sine', 0.05);
+    } else if (kind === 'steal') {
+      tone(220, 0, 0.12, 'sawtooth', 0.06); tone(330, 0.1, 0.12, 'sawtooth', 0.06); tone(880, 0.2, 0.3, 'square', 0.07);
+    } else if (kind === 'wrong') {
+      tone(330, 0, 0.18, 'triangle', 0.09); tone(247, 0.18, 0.35, 'triangle', 0.09);
+    } else if (kind === 'tick') {
+      tone(1200, 0, 0.04, 'square', 0.04);
+    }
+  }
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem('lockin-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+    toast(muted ? 'Sound off. M turns it back on.' : 'Sound on.');
+  }
+
   // Bets roll into the jar; payouts spill out to the winners; folds go to the host.
   function flows(prev, next, action) {
     var t = next.turn;
@@ -506,11 +611,25 @@
       }
       case 'fold': fly(seatEl(t.answerer), $('banner'), C.foldCost, color(t.answerer)); break;
       case 'lockAnswer': case 'press':
+        if (next.phase === 'steal') { sfx('steal'); break; }
         if (next.phase !== 'reveal') break;
         Object.keys(t.deltas).forEach(function (k) {
           if (t.deltas[k] > 0) fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(+k), t.deltas[k], color(+k), 150);
         });
+        var wins = winnersOf(t);
+        if (t.right) celebrate('Right!', wins);
+        else if (wins.length) celebrate('Paid!', wins, true);
+        else sfx('wrong');
         break;
+      case 'stealPick': sfx('tick'); break;
+      case 'stealLock': {
+        var s = t.steal, payees = s.winners.map(function (id) { return { id: id, amount: s.share }; });
+        payees.forEach(function (w) { fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(w.id), w.amount, color(w.id), 150); });
+        s.revived.forEach(function (id) { payees.push({ id: id, label: 'Back!' }); });
+        if (payees.length) celebrate('Stolen!', payees);
+        else sfx('wrong');
+        break;
+      }
       case 'showResult':
         if (action.solved) E.living(next).forEach(function (id) { fly($('banner'), seatEl(id), C.showPrize, color(id)); });
         break;
@@ -536,7 +655,8 @@
       if (opts.reveal) {
         if (i === q.answer) cls += ' answer';
         else if (i === t.option) cls += ' miss';
-      } else if (t.option === i) cls += ' locked';
+      } else if (opts.steal && i === t.option) cls += ' miss';
+      else if (t.option === i) cls += ' locked';
       var tag = opts.pick ? 'button type="button" data-k="' + letter(i) + '"' : 'div';
       html += '<' + tag + ' class="' + cls + '"><span class="letter"><span>' + letter(i) + '</span></span>' + esc(o) + '</' + tag.split(' ')[0] + '>';
     });
@@ -605,11 +725,35 @@
     return questionBlock({ small: true }) + decidePanel(name(t.answerer) + ' locked ' + letter(t.option) + '. Double down?', controls(), note);
   }
 
+  function stageSteal() {
+    var g = game, t = g.turn, q = E.question(t.qid), s = t.steal;
+    var pop = '';
+    if (ui.stealPop !== t.qid) { ui.stealPop = t.qid; if (!reduceMotion) pop = '<div class="steal-pop" aria-hidden="true"><span>STEAL!</span></div>'; }
+    var rows = g.order.filter(function (id) { return id !== t.answerer; }).map(function (id) {
+      var p = P(id), can = E.canSteal(g, id), mine = s.picks[id];
+      var note = p.ghost ? 'free. Right brings you back' : can ? 'costs ' + C.stealJoin : 'needs ' + C.stealJoin + ' marbles';
+      var opts = [0, 1, 2, 3].filter(function (o) { return o !== t.option; }).map(function (o) {
+        return '<button type="button" class="pickopt' + (mine === o ? ' picked' : '') + '" data-steal="' + id + '|' + o + '"' + (can ? '' : ' disabled') +
+          ' aria-pressed="' + (mine === o) + '"><span class="letter"><span>' + letter(o) + '</span></span>' + esc(q.options[o]) + '</button>';
+      }).join('');
+      var pass = '<button type="button" class="pickopt pass' + (mine === undefined ? ' picked' : '') + '" data-steal="' + id + '|pass" aria-pressed="' + (mine === undefined) + '">Pass</button>';
+      return '<div class="steal-row' + (p.ghost ? ' ghost' : '') + '" style="--seat:' + seatOf(id).color + '">' + shapeOf(id, 30, p.ghost) +
+        '<div class="stealer"><b>' + name(id) + '</b><span class="quiet">' + note + '</span></div>' + opts + pass + '</div>';
+    }).join('');
+    var pot = s.pot + Object.keys(s.picks).filter(function (k) { return !P(+k).ghost; }).length * C.stealJoin;
+    return pop + questionBlock({ small: true, steal: true }) +
+      '<section class="card decide steal"><div class="decide-head"><h2>' + name(t.answerer) + ' said ' + letter(t.option) + ' and it’s wrong. Steal it!</h2>' +
+      '<p class="ghost-note">Right pickers split the pot: <b>' + pot + ' marbles</b> so far. Wrong pickers lose their ' + C.stealJoin + '.</p></div>' +
+      '<div class="steal-rows">' + rows + '</div><div class="row">' + buttons(controls()) + '</div></section>';
+  }
+
   function ledger(t) {
     var g = game, rows = [];
     g.order.forEach(function (id) {
       var d = t.deltas[id] || 0, credit = t.ghostCredits[id];
       var why = id === t.answerer ? (t.folded ? 'fold' : 'claim') : (t.bets[id] ? (t.bets[id].move === 'back' ? 'Back' : t.bets[id].move === 'doubt' ? 'Doubt' : '') : '');
+      if (t.steal && t.steal.picks[id] !== undefined) why = (why ? why + ' + ' : '') + 'steal';
+      if (t.steal && t.steal.revived.indexOf(id) !== -1) { rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">stole it</span></span><span class="amt">back from the ghosts!</span></div>'); return; }
       if (d) rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">' + why + '</span></span><span class="amt">' + signed(d) + '</span></div>');
       else if (credit) rows.push('<div class="entry ghosty pop">' + shapeOf(id, 28, true) + '<span>' + name(id) + ' <span class="quiet">right call</span></span><span class="amt">−' + credit + ' revive</span></div>');
     });
@@ -625,7 +769,11 @@
     } else if (t.right) {
       head = '<div class="verdict right pop"><div class="mark">✓</div><div><h1>Right!</h1><p>' + esc(q.question) + '</p><p><b>' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' knew it.</p></div></div>';
     } else {
-      head = '<div class="verdict wrong pop"><div class="mark">✗</div><div><h1>Wrong!</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' said ' + letter(t.option) + '.</p></div></div>';
+      var st = t.steal, stole = st && (st.winners.length || st.revived.length);
+      var who = st ? st.winners.concat(st.revived).map(name) : [];
+      var line = !st ? '' : stole ? '<p class="steal-line">' + who.join(' and ') + ' stole it' + (st.winners.length ? ': <b>+' + st.share + ' each</b>' : '') + '.</p>'
+        : '<p class="steal-line">Nobody stole it. Mr. Pickles keeps the pot.</p>';
+      head = '<div class="verdict ' + (stole ? 'right' : 'wrong') + ' pop"><div class="mark">' + (stole ? '✓' : '✗') + '</div><div><h1>' + (stole ? 'Stolen!' : 'Wrong!') + '</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' said ' + letter(t.option) + '.</p>' + line + '</div></div>';
     }
     var ghostsNow = (t.newGhosts || []).map(function (id) {
       return '<div class="speech pop"><span class="by">Mr. Pickles</span>' + name(id) + ' is out of marbles. ' + name(id) + ' stays with us… for now.</div>';
@@ -761,7 +909,7 @@
         '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
     },
     place: stagePlace, board: stageBoard, claim: stageClaim, bets: stageBets, answer: stageAnswer,
-    press: stagePress, reveal: stageReveal, show: stageShow, checkpoint: stageCheckpoint, revive: stageRevive,
+    press: stagePress, steal: stageSteal, reveal: stageReveal, show: stageShow, checkpoint: stageCheckpoint, revive: stageRevive,
     finale: stageFinale, results: stageResults
   };
 
@@ -841,10 +989,11 @@
       '<dt>Back or Doubt</dt><dd>Everyone else, in turn. A Back wins with the claimer; a Doubt wins if they’re wrong. Nobody names an option.</dd>' +
       '<dt>Answer</dt><dd>The claimer says it out loud. The driver locks it in.</dd>' +
       '<dt>Double down</dt><dd>The claimer can double their bet and every Doubt before the reveal.</dd>' +
+      '<dt>Steal</dt><dd>If the claimer is wrong, everyone else can steal: tap one of the other answers or pass. Joining costs ' + C.stealJoin + '; ghosts join free. Right pickers split the claimer’s lost bet plus the joining fees, and a right ghost comes back to life.</dd>' +
       '<dt>Gold Stars</dt><dd>The ratings. Big claims, Triples, Doubts, double downs and caught bluffs push them up. ' + C.starsTarget + ' airs the finale and lets everyone still alive go home.</dd>' +
       '<dt>Ghosts</dt><dd>0 marbles, or fewest marbles at a checkpoint, makes you a ghost. Ghosts get no questions but Back or Doubt for free: each right call takes ' + C.ghostCallCredit + ' off their revive cost. Once per stop a ghost can haunt the player picking, who must take a Triple.</dd>' +
       '<dt>Revive</dt><dd>At a checkpoint the living chip in to bring a ghost back, or try a free rebus.</dd>' +
-      '<dt>Keys</dt><dd>Enter continues. Z undoes. Letters on each button do the same as clicking.</dd>' +
+      '<dt>Keys</dt><dd>Enter continues. Z undoes. M mutes the sound. Letters on each button do the same as clicking.</dd>' +
       '</dl><div class="row" style="margin-top:var(--s4)">' +
       '<button type="button" class="btn go" data-close><span class="main">Back to the game</span><span class="k">Esc</span></button>' +
       (game ? '<button type="button" class="btn" id="quit"><span class="main">Quit to the cast screen</span><span class="sub">ends this episode</span></button>' : '') +
@@ -880,6 +1029,7 @@
     if (e.key === '?' || e.key === 'Escape') { showHelp(); e.preventDefault(); return; }
     if (!game) return;
     if (e.key === 'z' || e.key === 'Z') { undo(); e.preventDefault(); return; }
+    if ((e.key === 'm' || e.key === 'M') && game.phase !== 'board') { toggleMute(); e.preventDefault(); return; }
     var k = e.key === ' ' ? 'Enter' : e.key;
     if (k === 'Enter' && e.target && e.target.tagName === 'BUTTON' && e.target.dataset.k !== 'Enter') return; // let focused buttons click
     if (runKey(k)) e.preventDefault();
@@ -896,6 +1046,11 @@
     }
     if (el.id === 'quit') { quitToSetup(); return; }
     if (el.hasAttribute('data-close')) { closeOverlay(); return; }
+    if (el.dataset.steal) {
+      var sp = el.dataset.steal.split('|');
+      dispatch({ type: 'stealPick', player: +sp[0], option: sp[1] === 'pass' ? null : +sp[1] });
+      return;
+    }
     if (el.dataset.pick) {
       var parts = el.dataset.pick.split('|');
       dispatch({ type: 'pickTile', category: game.board.cats[+parts[0]], tier: parts[1] });

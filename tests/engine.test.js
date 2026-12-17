@@ -50,9 +50,64 @@ function worked({ right, press = false, tier = 'triple' }) {
   s = R(s, { type: 'lockAnswer', option: right ? rightOpt(s) : wrongOpt(s) });
   assert.equal(s.phase, 'press');
   s = R(s, { type: 'press', press });
+  assert.equal(s.phase, right ? 'reveal' : 'steal');
+  if (!right) s = R(s, { type: 'stealLock' });
   assert.equal(s.phase, 'reveal');
   return s;
 }
+
+function toSteal() {
+  let s = pick(atBoard(), 'single');
+  s = R(s, { type: 'claim', amount: 10 });
+  for (let i = 0; i < 3; i++) s = R(s, { type: 'bet', move: 'pass' });
+  s = R(s, { type: 'lockAnswer', option: wrongOpt(s) });
+  if (s.phase === 'press') s = R(s, { type: 'press', press: false });
+  return s;
+}
+
+test('a wrong claim opens a steal; the pot is what the claimer lost', () => {
+  const s = toSteal();
+  assert.equal(s.phase, 'steal');
+  assert.equal(s.turn.steal.pot, 10);
+  assert.throws(() => R(s, { type: 'stealPick', player: 0, option: rightOpt(s) }), /claimer/);
+  assert.throws(() => R(s, { type: 'stealPick', player: 1, option: s.turn.option }), /other answers/);
+});
+
+test('steal: joiners pay 5 into the pot, right pickers split it, wrong pickers lose 5', () => {
+  let s = toSteal();
+  const wrong2 = [0, 1, 2, 3].find((o) => o !== s.turn.option && o !== rightOpt(s));
+  s = R(s, { type: 'stealPick', player: 1, option: rightOpt(s) });
+  s = R(s, { type: 'stealPick', player: 2, option: rightOpt(s) });
+  s = R(s, { type: 'stealPick', player: 3, option: wrong2 });
+  s = R(s, { type: 'stealLock' });
+  // pot 10 + 3 fees of 5 = 25, split 2 ways = 12 each
+  assert.equal(s.phase, 'reveal');
+  assert.equal(s.turn.steal.share, 12);
+  assert.deepEqual(marbles(s), [90, 107, 107, 95]);
+  assert.ok(s.starLog.some((x) => x.why === 'steal'));
+});
+
+test('steal: picking the same answer again takes the pick back', () => {
+  let s = toSteal();
+  s = R(s, { type: 'stealPick', player: 1, option: rightOpt(s) });
+  s = R(s, { type: 'stealPick', player: 1, option: rightOpt(s) });
+  assert.deepEqual(s.turn.steal.picks, {});
+});
+
+test('steal: a ghost joins free and a right pick brings them back', () => {
+  let s = withGhost(3);
+  s = pick(s, 'single');
+  s = R(s, { type: 'claim', amount: 10 });
+  while (s.phase === 'bets') s = R(s, { type: 'bet', move: 'pass' });
+  s = R(s, { type: 'lockAnswer', option: wrongOpt(s) });
+  if (s.phase === 'press') s = R(s, { type: 'press', press: false });
+  const before = s.players[3].marbles;
+  s = R(s, { type: 'stealPick', player: 3, option: rightOpt(s) });
+  s = R(s, { type: 'stealLock' });
+  assert.equal(s.players[3].ghost, false);
+  assert.ok(s.players[3].marbles >= Math.max(before, C.reviveFloor));
+  assert.deepEqual(s.turn.steal.revived, [3]);
+});
 
 test('a new game: 100 marbles each, a shuffled order, opens on the title card', () => {
   const s = E.start(['Ana', 'Ben', 'Cy'], 3);
@@ -172,7 +227,8 @@ test('hitting 0 marbles makes you a ghost at once, and ghosts are skipped as Ans
   s = R(s, { type: 'claim', amount: 100 });
   for (let i = 0; i < 3; i++) s = R(s, { type: 'bet', move: 'pass' });
   s = R(s, { type: 'lockAnswer', option: wrongOpt(s) });
-  assert.equal(s.phase, 'reveal', 'All in can never be pressed');
+  assert.equal(s.phase, 'steal', 'All in can never be pressed');
+  s = R(s, { type: 'stealLock' });
   assert.equal(s.players[0].ghost, true);
   assert.deepEqual(s.turn.newGhosts, [0]);
   s = R(s, { type: 'continue' });
@@ -350,6 +406,13 @@ function randomMove(s, r) {
     }
     case 'answer': return { type: 'lockAnswer', option: Math.floor(r() * 4) };
     case 'press': return { type: 'press', press: r() < 0.5 };
+    case 'steal': {
+      if (r() < 0.4) return { type: 'stealLock' };
+      const who = s.order.filter((id) => E.canSteal(s, id));
+      if (!who.length) return { type: 'stealLock' };
+      const opts = [0, 1, 2, 3].filter((o) => o !== t.option);
+      return { type: 'stealPick', player: who[Math.floor(r() * who.length)], option: opts[Math.floor(r() * opts.length)] };
+    }
     case 'show': return s.show.solved === null ? { type: 'showResult', solved: r() < 0.5 } : { type: 'continue' };
     case 'revive': {
       const v = s.revive;

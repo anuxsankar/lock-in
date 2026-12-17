@@ -9,6 +9,7 @@ Every number below is in `CONFIG` at the top of `js/engine.js`, so a playtest ca
 | Episode length | 3 stops × 4 claim turns, shared by the living players, plus one show round per stop. |
 | Claim presets | 5, 10, Half, All in. Back and Doubt use 5, 10, Half, Max. |
 | Doubt cap | Up to the claim, and no more than you could pay at the tile's rate (your marbles ÷ 1, 2 or 3). |
+| Steal | A wrong claim opens one steal round before the answer is shown. Everyone else, ghosts too, picks one of the other answers or passes; several can pick the same one. Living joiners pay 5 into the pot (the claimer's lost bet). Right pickers split it, rounded down; a right ghost comes back to life instead (at least 20 marbles). Wrong pickers lose their 5. Any right steal is +2 Gold Stars. |
 | Double down | Only offered when the claimer could cover the doubled loss. All in can't double down. |
 | Doubled Doubts | A Doubter who can't cover a doubled loss pays what they have, and goes to 0 (a ghost). The Double down button warns that Doubts double. |
 | Who's paid first | When a claim is wrong, Doubters are paid before the stake goes to the bank. |
@@ -23,7 +24,7 @@ Every number below is in `CONFIG` at the top of `js/engine.js`, so a playtest ca
 
 ## Out of scope for v1
 
-Group steal after a wrong answer, artefacts and the escape lock, other show rounds (spot the difference, Coin Call, Higher or Lower, Eye Test), drop in and out mid-episode, timers, sound, and a campaign across episodes.
+Artefacts and the escape lock, other show rounds (spot the difference, Coin Call, Higher or Lower, Eye Test), drop in and out mid-episode, timers, music, and a campaign across episodes.
 
 ## Interface
 

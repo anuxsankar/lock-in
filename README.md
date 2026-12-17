@@ -24,7 +24,8 @@ Each stop is 4 claim turns and one **show round** (a group emoji rebus). Between
 3. **Back, Doubt or Pass.** Everyone else, in turn. Back wins with the claimer at the tile's rate; Doubt wins your amount if they're wrong and pays the rate if they're right.
 4. **Answer.** Said out loud; the driver locks A to D.
 5. **Double down or hold.** Doubling down doubles the claim and every Doubt. Backs never change.
-6. **Reveal.** Marbles roll out of the jar to the winners.
+6. **Steal.** If the claimer is wrong, the answer stays hidden and everyone else can tap a different answer or pass. Right pickers split the pot; a right ghost comes back.
+7. **Reveal.** Marbles roll out of the jar to the winners.
 
 ### Gold Stars and ghosts
 

@@ -32,10 +32,11 @@
     ghostCallCredit: 10,     // each right ghost call takes this off the revive cost
     reviveFloor: 20,         // a revived player comes back with at least this many
     showPrize: 10,           // each living player wins this when a show round is solved
+    stealJoin: 5,            // living players pay this to join a steal; ghosts join free
     starsTarget: 30,         // Gold Stars needed for the finale to air
     stars: {
       claim: 1, bigClaim: 1, allIn: 2, triple: 1, doubt: 1, press: 2,
-      caughtBluff: 2, provedRight: 1, fold: -1, haunt: 1, showSolved: 3
+      caughtBluff: 2, provedRight: 1, fold: -1, haunt: 1, showSolved: 3, steal: 2
     }
   };
 
@@ -312,7 +313,7 @@
     state.turn = {
       answerer: who, cat: null, tier: null, qid: null, stake: 0, folded: false,
       haunt: null, bets: {}, bettors: [], idx: 0, option: null, pressed: false,
-      right: null, deltas: {}, ghostCredits: {}, starsFrom: state.stars, logFrom: state.starLog.length, newGhosts: []
+      right: null, steal: null, deltas: {}, ghostCredits: {}, starsFrom: state.stars, logFrom: state.starLog.length, newGhosts: []
     };
     state.phase = 'board';
   }
@@ -536,8 +537,8 @@
           if (state.phase !== 'answer') fail('Not answering.');
           if (!(action.option >= 0 && action.option <= 3)) fail('Pick A to D.');
           t.option = action.option;
-          state.phase = canPress(state) ? 'press' : 'reveal';
-          if (state.phase === 'reveal') resolve(state);
+          if (canPress(state)) state.phase = 'press';
+          else resolve(state);
           return state;
         }
 
@@ -548,8 +549,25 @@
             t.pressed = true;
             star(state, CONFIG.stars.press, 'double down');
           }
-          state.phase = 'reveal';
           resolve(state);
+          return state;
+        }
+
+        // Steal round: everyone but the claimer picks one of the other answers, or passes.
+        case 'stealPick': {
+          if (state.phase !== 'steal') fail('No steal round.');
+          var who = action.player, opt = action.option;
+          if (!(who in state.players) || who === t.answerer) fail('The claimer can’t steal.');
+          if (opt === null || opt === undefined || t.steal.picks[who] === opt) { delete t.steal.picks[who]; return state; }
+          if (!(opt >= 0 && opt <= 3) || opt === t.option) fail('Pick one of the other answers.');
+          if (!P(state, who).ghost && P(state, who).marbles < CONFIG.stealJoin) fail('Joining costs ' + CONFIG.stealJoin + ' marbles.');
+          t.steal.picks[who] = opt;
+          return state;
+        }
+
+        case 'stealLock': {
+          if (state.phase !== 'steal') fail('No steal round.');
+          settleSteal(state);
           return state;
         }
 
@@ -635,11 +653,41 @@
           else transfer(state, t.answerer, id, b.amount * k);
         }
       });
+      var lost = 0;
       if (t.right) transfer(state, 'bank', t.answerer, t.stake * k * mult);
-      else transfer(state, t.answerer, 'bank', t.stake * k);
+      else lost = transfer(state, t.answerer, 'bank', t.stake * k);
       if (doubts && !t.right) star(state, CONFIG.stars.caughtBluff, 'caught bluff');
       if (doubts && t.right) star(state, CONFIG.stars.provedRight, 'proved them wrong');
       settleGhosts(state);
+      if (t.right) { state.phase = 'reveal'; return; }
+      // A wrong claim opens a steal round. The answer stays hidden until it's settled.
+      t.steal = { pot: lost, picks: {}, done: false, winners: [], revived: [], share: 0, fees: 0 };
+      state.phase = 'steal';
+    }
+
+    // Living joiners pay into the pot. Right pickers split it; a right ghost comes back instead.
+    function settleSteal(state) {
+      var t = state.turn, s = t.steal;
+      var q = findQuestion(bank, t.qid);
+      var pickers = state.order.filter(function (id) { return id in s.picks || String(id) in s.picks; });
+      pickers.forEach(function (id) {
+        if (!P(state, id).ghost) { var fee = transfer(state, id, 'bank', CONFIG.stealJoin); s.pot += fee; s.fees += fee; }
+      });
+      var right = pickers.filter(function (id) { return s.picks[id] === q.answer; });
+      var payees = right.filter(function (id) { return !P(state, id).ghost; });
+      s.revived = right.filter(function (id) { return P(state, id).ghost; });
+      s.winners = payees;
+      s.share = payees.length ? Math.floor(s.pot / payees.length) : 0;
+      payees.forEach(function (id) { transfer(state, 'bank', id, s.share); });
+      s.revived.forEach(function (id) { revive(state, id); delta(state, id, 0); });
+      if (right.length) star(state, CONFIG.stars.steal, 'steal');
+      s.done = true;
+      state.order.forEach(function (id) {
+        var p = P(state, id);
+        if (!p.ghost && p.marbles <= 0) { makeGhost(state, id, 'broke'); t.newGhosts.push(id); }
+      });
+      t.newGhosts = t.newGhosts.filter(function (id) { return P(state, id).ghost; });
+      state.phase = 'reveal';
     }
 
     // Ghost calls cost nothing; each right call takes 10 off the revive cost.
@@ -676,6 +724,7 @@
       betOptions: betOptions,
       betCap: betCap,
       canPress: canPress,
+      canSteal: function (state, id) { return id !== state.turn.answerer && (P(state, id).ghost || P(state, id).marbles >= CONFIG.stealJoin); },
       doubtTotal: doubtTotal,
       outcome: outcome,
       tileOpen: tileOpen,
