@@ -166,8 +166,10 @@
           out.push({ k: 'P', label: 'Pass', sub: 'sit this one out', cls: 'big', run: function () { dispatch({ type: 'bet', move: 'pass' }); } });
           break;
         }
+        var backs = E.betOptions(g, who, 'back');
         ['5', '10', 'Half', 'Max'].forEach(function (lbl, i) {
-          out.push({ k: String(i + 1), label: lbl, amount: true, picked: ui.amt === i, run: function () { ui.amt = i; render(); } });
+          var shownAmt = i >= 2 && backs[i] ? lbl + ': ' + backs[i].amount : lbl;
+          out.push({ k: String(i + 1), label: shownAmt, amount: true, picked: ui.amt === i, run: function () { ui.amt = i; render(); } });
         });
         ['back', 'doubt'].forEach(function (mv) {
           var o = E.betOptions(g, who, mv)[ui.amt];
@@ -428,7 +430,7 @@
     }).join('');
     el.innerHTML =
       '<div class="jar-total">' + total + '</div>' +
-      '<div class="jar-label">on the table</div>' +
+      '<div class="jar-label">' + (total ? 'on the table' : 'bets roll in here') + '</div>' +
       '<div class="jar-lip"></div><div class="jar-glass" id="jar-glass"><div class="pile">' + pile + '</div></div>';
   }
 
