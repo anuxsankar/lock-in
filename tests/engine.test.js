@@ -155,6 +155,18 @@ test('Gold Stars come from drama: Triple, big claim, Doubts, Press, caught bluff
   assert.deepEqual(s.starLog.map((x) => x.why), ['triple', 'claim', 'doubt', 'press', 'caught bluff']);
 });
 
+test('Half with an odd stack still counts as a big claim; ghost Doubts earn no star', () => {
+  let s = atBoard();
+  s.players[0].marbles = 25;
+  s = pick(s, 'single');
+  s = R(s, { type: 'claim', amount: 12 });
+  assert.deepEqual(s.starLog.map((x) => x.why), ['claim', 'big claim']);
+  let g = pick(withGhost(3), 'single');
+  g = R(g, { type: 'claim', amount: 5 });
+  g = R(R(R(g, { type: 'bet', move: 'pass' }), { type: 'bet', move: 'pass' }), { type: 'bet', move: 'doubt' });
+  assert.ok(!g.starLog.some((x) => x.why === 'doubt'));
+});
+
 test('hitting 0 marbles makes you a ghost at once, and ghosts are skipped as Answerer', () => {
   let s = pick(atBoard(), 'single');
   s = R(s, { type: 'claim', amount: 100 });

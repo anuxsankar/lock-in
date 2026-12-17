@@ -490,7 +490,7 @@
           t.stake = stake;
           star(state, CONFIG.stars.claim, 'claim');
           if (stake === mm) star(state, CONFIG.stars.allIn, 'all in');
-          else if (stake * 2 >= mm) star(state, CONFIG.stars.bigClaim, 'big claim');
+          else if (stake >= Math.max(1, Math.floor(mm / 2))) star(state, CONFIG.stars.bigClaim, 'big claim');
           t.bettors = bettorsFor(state, t.answerer);
           t.idx = 0;
           state.phase = 'bets';
@@ -525,7 +525,8 @@
             if (!(amt >= 1 && amt <= cap)) fail((mv === 'back' ? 'Back' : 'Doubt') + ' 1 to ' + cap + '.');
             t.bets[who] = { move: mv, amount: amt, ghost: false };
           }
-          if (mv === 'doubt') star(state, CONFIG.stars.doubt, 'doubt');
+          // Free ghost Doubts don't lift the ratings, or ghosts could farm Gold Stars.
+          if (mv === 'doubt' && !p.ghost) star(state, CONFIG.stars.doubt, 'doubt');
           t.idx++;
           if (t.idx >= t.bettors.length) state.phase = 'answer';
           return state;

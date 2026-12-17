@@ -10,8 +10,9 @@ Every number below is in `CONFIG` at the top of `js/engine.js`, so a playtest ca
 | Claim presets | 5, 10, Half, All in. Back and Doubt use 5, 10, Half, Max. |
 | Doubt cap | Up to the claim, and no more than you could pay at the tile's rate (your marbles ÷ 1, 2 or 3). |
 | Press | Only offered when the claimer could cover the doubled loss. All in can't be pressed. |
+| Pressed Doubts | A Doubter who can't cover a pressed loss pays what they have, and goes to 0 (a ghost). The Press button warns that Doubts double. |
 | Who's paid first | When a claim is wrong, Doubters are paid before the stake goes to the bank. |
-| Gold Stars | claim +1, big claim (half or more) +1, All in +2, Triple +1, each Doubt +1, Press +2, caught bluff +2, right despite Doubts +1, haunt +1, show round solved +3, fold −1. |
+| Gold Stars | claim +1, big claim (half or more) +1, All in +2, Triple +1, each living player's Doubt +1 (free ghost Doubts don't count), Press +2, caught bluff +2, right despite Doubts +1, haunt +1, show round solved +3, fold −1. |
 | Ratings to air the finale | 30. |
 | Revive cost | 40, minus 10 per right ghost call; split evenly among the living, rounded up. Everyone must have more than their share. A revived player comes back with at least 20. |
 | Checkpoint order | Fewest marbles becomes a ghost first; then the group decides on ghosts from *before* this checkpoint (a new ghost sits out the next stop). Ties are a seeded coin flip, shown on screen. |
