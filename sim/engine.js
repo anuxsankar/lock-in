@@ -234,10 +234,10 @@ function playGame(opts) {
     let doubtTotal = 0;
     for (const o of players) {
       if (o === c) continue;
-      const d = o.bot.backDoubt({ G, me: o, claimer: c, stake, mult, betFrac, safety, players, camp: false });
+      const d = o.bot.backDoubt({ G, me: o, claimer: c, stake, mult: cfg.sideBetOdds === 'even' ? 1 : mult, betFrac, safety, players, camp: false });
       time('sideBet');
       if (!d || d.move === 'pass') { S.passes++; continue; }
-      const amt = Math.min(sideCap(o, d.move, stake, mult), Math.floor(d.amount));
+      const amt = Math.min(sideCap(o, d.move, stake, cfg.sideBetOdds === 'even' ? 1 : mult), Math.floor(d.amount));
       if (amt < 1) { S.passes++; continue; }
       bets.push({ p: o, move: d.move, amount: amt });
       if (d.move === 'back') S.backs++; else { S.doubts++; doubtTotal += amt; }
@@ -257,9 +257,10 @@ function playGame(opts) {
     time('reveal');
     // settle, doubters before the bank
     for (const b of bets) {
+      const sm = cfg.sideBetOdds === 'even' ? 1 : mult; // Back/Doubt pay the tile rate, or even money
       if (b.move === 'back') {
-        if (right) move('bank', b.p, b.amount * mult); else move(b.p, lossSink(), b.amount);
-      } else if (right) move(b.p, c, b.amount * k * mult); else move(c, b.p, b.amount * k);
+        if (right) move('bank', b.p, b.amount * sm); else move(b.p, lossSink(), b.amount);
+      } else if (right) move(b.p, c, b.amount * k * sm); else move(c, b.p, b.amount * k);
     }
     let lost = 0;
     if (right) move('bank', c, stake * k * mult);
