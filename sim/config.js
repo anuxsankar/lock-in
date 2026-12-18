@@ -33,6 +33,8 @@ module.exports = {
   // Stops: the local asks each kid one question. Lost bets at stops feed the camp stash.
   stopLossesToCampStash: true,
   localSeed: 0,
+  localLeftoverToStash: false, // what a local still holds when you leave goes to the camp stash
+  campFindPerKid: 40,         // fix 2: a hidden stash of Mr. Pickles' found at each camp
   localPoolPerKid: null,      // marbles each local holds per kid; null = unlimited (spec doesn't say)               // marbles a local adds to the camp stash just for showing up
 
   // Camp: one campfire question per kid, auctioned. Winners share losers' bets.

@@ -343,12 +343,17 @@ function playGame(opts) {
       G.log(` ${fmt(p)} picks x${tier}`);
       playQuestion(p, tier, theme, 'stop');
     }
-    if (G.localLeft != null) { S.localLeftover += G.localLeft; if (G.localLeft === 0) S.localsEmptied++; }
+    if (G.localLeft != null) {
+      S.localLeftover += G.localLeft; if (G.localLeft === 0) S.localsEmptied++;
+      // What the kids didn't win from the local is "collected" into the camp stash.
+      if (cfg.localLeftoverToStash) { G.campStash += G.localLeft; S.flows.bankPaid += G.localLeft; }
+    }
     G.localLeft = null;
     G.distance += 2;
   }
 
   function camp(n) {
+    if (cfg.campFindPerKid) { G.campStash += cfg.campFindPerKid * N; S.flows.bankPaid += cfg.campFindPerKid * N; }
     G.log(`-- Camp ${n + 1} (stash ${G.campStash}) --`);
     time('story'); beat('story');
     const qs = N;
