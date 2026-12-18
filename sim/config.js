@@ -15,6 +15,7 @@ module.exports = {
 
   // Payout after each help (hint, ability, swap, safety net). Starts at the tile's x1/x2/x3.
   multSteps: [3, 2, 1, 0.5],
+  helpDropsPayout: true,      // false: helps only cost marbles
 
   presets: [5, 10],           // plus Half and All in
   maxBet: 20,                 // cap on any single bet (fix 1: without it jars grow exponentially); null = All in allowed
@@ -27,7 +28,7 @@ module.exports = {
     rentPerLevel: 2,          // each upgrade raises rent ...
     selfDiscountPerLevel: 1,  // ... and lowers the owner's own cost
   },
-  notebookMaxPerQuestion: 2,  // can't knock out below 2 options
+  notebookMaxPerQuestion: 1,  // fix 4: once per question (was 2, which made it the go-to help)
   stealJoin: 5,
   sideBetOdds: 'even',        // 'tile': Backs win and Doubts lose at the tile rate (v1); 'even' (fix 3): both even money
 

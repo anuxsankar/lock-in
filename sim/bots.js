@@ -87,7 +87,7 @@ function make(style, rng) {
         if (o.kind === 'hint' || o.kind === 'torch') p2 = ctx.q.hintsOpen === ctx.players.length - 1 ? Math.max(p, 0.5) : p + 0.25 * (0.95 - p);
         else if (o.kind === 'notebook') p2 = n > 1 ? 1 / (n - 1) : p;
         else if (o.kind === 'slingshot') { if (p > 0.3) continue; p2 = 0.4; }
-        const v = claimValue(p2, nextMult, jar - o.cost) - o.cost;
+        const v = claimValue(p2, nextMult == null ? mult : nextMult, jar - o.cost) - o.cost;
         const gain = v - cur + P.helpBias * 10;
         if (gain > bestGain) { bestGain = gain; best = o; }
       }

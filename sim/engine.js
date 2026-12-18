@@ -152,7 +152,7 @@ function playGame(opts) {
   }
   function helpOptions(q, p, multIdx) {
     const out = [];
-    if (multIdx >= cfg.multSteps.length - 1) return out;
+    if (cfg.helpDropsPayout && multIdx >= cfg.multSteps.length - 1) return out;
     const afford = (c) => c != null && p.marbles - c >= 1;
     if (q.hintsOpen < N) {
       const t = abilityCost(p, 'torch');
@@ -190,7 +190,7 @@ function playGame(opts) {
       for (let h = 0; h < 4; h++) {
         const opts = helpOptions(q, c, multIdx);
         if (!opts.length) break;
-        const choice = c.bot.chooseHelp({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult: cfg.multSteps[multIdx], nextMult: cfg.multSteps[multIdx + 1], options: opts, tier, players });
+        const choice = c.bot.chooseHelp({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult: cfg.multSteps[multIdx], nextMult: cfg.helpDropsPayout ? cfg.multSteps[multIdx + 1] : cfg.multSteps[multIdx], options: opts, tier, players });
         if (!choice) break;
         time('help');
         if (choice.kind === 'hint') { S.helps.hint++; S.hintSpend += move(c, 'bank', cfg.hintCost); openHint(q); }
@@ -200,7 +200,7 @@ function playGame(opts) {
           else if (choice.kind === 'notebook') knockOut(q);
           else if (choice.kind === 'slingshot') q = newQuestion(tier, theme);
         }
-        multIdx++;
+        if (cfg.helpDropsPayout) multIdx++;
         G.log(`  ${c.name} uses ${choice.kind}${choice.self ? '' : ' (' + choice.cost + ')'}; payout now x${cfg.multSteps[multIdx]}`);
       }
       const mult = cfg.multSteps[multIdx];
@@ -211,9 +211,9 @@ function playGame(opts) {
       }
       // Safety net (Toolbox): refunds the bet if wrong; it's a help, so payout drops a step.
       let safety = false;
-      if (d.safety && multIdx < cfg.multSteps.length - 1) {
+      if (d.safety && (!cfg.helpDropsPayout || multIdx < cfg.multSteps.length - 1)) {
         const t = abilityCost(c, 'toolbox');
-        if (t && c.marbles - t.cost >= 1) { payAbility(c, 'toolbox'); safety = true; multIdx++; time('help'); }
+        if (t && c.marbles - t.cost >= 1) { payAbility(c, 'toolbox'); safety = true; if (cfg.helpDropsPayout) multIdx++; time('help'); }
       }
       const stake = Math.max(1, Math.min(c.marbles, cfg.maxBet || Infinity, Math.floor(d.stake)));
       return resolveClaim(q, c, stake, cfg.multSteps[multIdx], safety, tier, mode);
