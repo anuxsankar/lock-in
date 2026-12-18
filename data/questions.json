@@ -1,7 +1,7 @@
 {
   "version": "v2",
   "created": "2026-12-17",
-  "notes": "All tiers are hard; Triple is hardest. answer is a 0-based index into options. Each position is correct 18 times overall (6 per tier), and never twice in the same category and tier.",
+  "notes": "All tiers are hard; Triple is hardest. answer is a 0-based index into options. The game deals options in a fresh random order every time, so the authored position means nothing; keep distractors from giving the answer away (see tests/questions.test.js).",
   "board": [
     {
       "id": "design-s1",
@@ -231,9 +231,9 @@
       "question": "In which year did Scott Fahlman first propose the :-) smiley?",
       "options": [
         "1982",
-        "1991",
-        "1975",
-        "1988"
+        "1986",
+        "1995",
+        "1991"
       ],
       "answer": 0
     },
@@ -360,10 +360,10 @@
       "payout": 3,
       "question": "In which year did Pokémon Red and Green come out in Japan?",
       "options": [
-        "1995",
+        "1994",
         "1996",
-        "1998",
-        "1999"
+        "1993",
+        "1990"
       ],
       "answer": 1
     },
@@ -505,12 +505,12 @@
       "payout": 3,
       "question": "In Attack on Titan, how many walls protect humanity?",
       "options": [
-        "5",
+        "3",
         "4",
-        "2",
-        "3"
+        "7",
+        "2"
       ],
-      "answer": 3,
+      "answer": 0,
       "note": "Maria, Rose and Sina."
     },
     {
@@ -652,9 +652,9 @@
       "question": "How many Oscars did Titanic (1997) win?",
       "options": [
         "11",
-        "12",
-        "14",
-        "9"
+        "8",
+        "9",
+        "10"
       ],
       "answer": 0,
       "note": "It had 14 nominations."
@@ -916,12 +916,12 @@
       "payout": 3,
       "question": "How many bytes are in a kibibyte?",
       "options": [
+        "1010",
         "1000",
         "1024",
-        "2048",
         "1048"
       ],
-      "answer": 1,
+      "answer": 2,
       "note": "A kilobyte is officially 1000."
     },
     {
@@ -1034,11 +1034,11 @@
       "question": "At what height does the Kármán line, the usual edge of space, sit?",
       "options": [
         "1,000 km",
-        "100 km",
         "400 km",
-        "50 km"
+        "100 km",
+        "160 km"
       ],
-      "answer": 1
+      "answer": 2
     },
     {
       "id": "space-t3",

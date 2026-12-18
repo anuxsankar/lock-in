@@ -30,7 +30,7 @@ function atBoard(n = 4, seed = 7) {
 }
 
 const marbles = (s) => s.players.map((p) => p.marbles);
-const q = (s) => E.question(s.turn.qid);
+const q = (s) => E.turnQuestion(s);
 const rightOpt = (s) => q(s).answer;
 const wrongOpt = (s) => (q(s).answer + 1) % 4;
 
@@ -468,4 +468,38 @@ test('questions seen in earlier games on this device are skipped first', () => {
     s = R(s, { type: 'pickTile', category: cat, tier: 'single' });
     assert.equal(s.turn.qid, ids[2]);
   }
+});
+
+test('options are dealt in a fresh random order; the right answer follows its text', () => {
+  const slots = [0, 0, 0, 0];
+  for (let seed = 1; seed <= 400; seed++) {
+    const s = pick(atBoard(4, seed), 'single');
+    const raw = E.question(s.turn.qid), shown = q(s);
+    assert.deepEqual([...shown.options].sort(), [...raw.options].sort());
+    assert.equal(shown.options[shown.answer], raw.options[raw.answer]);
+    slots[shown.answer]++;
+  }
+  // Each slot should hold the answer about a quarter of the time (100 of 400).
+  slots.forEach((n) => assert.ok(n > 60 && n < 140, `slot counts ${slots}`));
+});
+
+test('settling uses the shown order: the shown right slot wins, the authored one does not', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    let s = pick(atBoard(4, seed), 'single');
+    const authored = E.question(s.turn.qid).answer;
+    if (rightOpt(s) === authored) continue;
+    s = R(s, { type: 'claim', amount: 10 });
+    while (s.phase === 'bets') s = R(s, { type: 'bet', move: 'pass' });
+    s = R(s, { type: 'lockAnswer', option: authored });
+    if (s.phase === 'press') s = R(s, { type: 'press', press: false });
+    assert.equal(s.turn.right, false);
+    return;
+  }
+  assert.fail('no seed dealt a moved answer');
+});
+
+test('a swapped question is dealt a new order too', () => {
+  const s = R(pick(atBoard(), 'single'), { type: 'swapQuestion' });
+  assert.equal(s.turn.order.length, 4);
+  assert.deepEqual([...s.turn.order].sort(), [0, 1, 2, 3]);
 });
