@@ -1,0 +1,108 @@
+{
+  "changed": {
+    "tierPayout.1": 2,
+    "tierPayout.2": 2.5,
+    "hintCost": 4,
+    "ability.selfCost": 4,
+    "ability.rent": 2,
+    "drops.slingshot": false,
+    "drops.toolbox": false,
+    "campFindPerKid": 60,
+    "campQuestions": 2,
+    "loops": 2,
+    "maxBet": 10,
+    "startMarbles": 80
+  },
+  "before": {
+    "score": 20.19,
+    "minutes": 43,
+    "finaleWon": "72%",
+    "styles": {
+      "analyst": 0.986,
+      "bluffer": 1.432,
+      "bold": 1.215,
+      "cautious": 0.358,
+      "doubter": 0.991,
+      "helper": 1.0190000000000001
+    },
+    "abilityUses": {
+      "torch": 2.5,
+      "notebook": 5,
+      "slingshot": 0.5,
+      "toolbox": 2.7,
+      "hint": 0
+    },
+    "jarStartToEnd": "100 -> 397",
+    "gamesWithSomeoneBroke": "7%",
+    "bluffsDoubted": "66%",
+    "doubts": 28.3,
+    "backs": 14.3,
+    "terms": {
+      "balance": 5.66,
+      "length": 10.56,
+      "finale": 1.96,
+      "abilities": 2,
+      "growth": 0,
+      "broke": 0,
+      "doubt": 0,
+      "deadQuestions": 0.01
+    }
+  },
+  "after": {
+    "score": 0.44,
+    "minutes": 31,
+    "finaleWon": "67%",
+    "styles": {
+      "analyst": 0.997,
+      "bluffer": 1.119,
+      "bold": 1.032,
+      "cautious": 0.8140000000000001,
+      "doubter": 1.063,
+      "helper": 0.977
+    },
+    "abilityUses": {
+      "torch": 1.9,
+      "notebook": 3.9,
+      "slingshot": 1.5,
+      "toolbox": 3.8,
+      "hint": 0.2
+    },
+    "jarStartToEnd": "80 -> 268",
+    "gamesWithSomeoneBroke": "10%",
+    "bluffsDoubted": "66%",
+    "doubts": 25.7,
+    "backs": 4.8,
+    "terms": {
+      "balance": 0.22,
+      "length": 0.06,
+      "finale": 0.16,
+      "abilities": 0,
+      "growth": 0,
+      "broke": 0,
+      "doubt": 0,
+      "deadQuestions": 0
+    }
+  },
+  "settings": {
+    "tierPayout.1": 2,
+    "tierPayout.2": 2.5,
+    "tierPayout.3": 3,
+    "helpDrop": 1,
+    "hintCost": 4,
+    "ability.selfCost": 4,
+    "ability.rent": 2,
+    "drops.slingshot": false,
+    "drops.toolbox": false,
+    "drops.notebook": true,
+    "drops.torch": true,
+    "stealJoin": 5,
+    "campFindPerKid": 60,
+    "campQuestions": 2,
+    "campMinBid": 5,
+    "loops": 2,
+    "maxBet": 10,
+    "finale.healthPerPlayer": 4,
+    "finale.rounds": 3,
+    "startMarbles": 80
+  }
+}

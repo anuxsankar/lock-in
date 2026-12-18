@@ -13,9 +13,12 @@ module.exports = {
   hintClick: [0.15, 0.25, 0.35], // chance a vague / medium / strong hint makes it click
                               // the last hint always narrows the options to 2
 
-  // Payout after each help (hint, ability, swap, safety net). Starts at the tile's x1/x2/x3.
-  multSteps: [3, 2, 1, 0.5],
+  tierPayout: { 1: 1, 2: 2, 3: 3 }, // Single / Double / Triple
+  // Each help (hint, ability, swap, safety net) drops the payout by helpDrop, not below minPayout.
   helpDropsPayout: true,      // false: helps only cost marbles
+  helpDrop: 1,
+  minPayout: 0.5,
+  drops: { hint: true, torch: true, notebook: true, slingshot: true, toolbox: true }, // per help
 
   presets: [5, 10],           // plus Half and All in
   maxBet: 20,                 // cap on any single bet (fix 1: without it jars grow exponentially); null = All in allowed
@@ -41,6 +44,7 @@ module.exports = {
 
   // Camp: one campfire question per kid, auctioned. Winners share losers' bets.
   campMinBid: 5,
+  campQuestions: 0,           // campfire questions per camp; 0 = one per kid
   campStashShare: 1.0,        // fraction of the camp stash handed out over this camp's questions
 
   road: { ownerEarns: 3 },    // a road event uses a cart part; the owner earns a few marbles

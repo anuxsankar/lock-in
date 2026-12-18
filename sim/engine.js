@@ -150,21 +150,29 @@ function playGame(opts) {
     if (c.self) { S.helps[item + 'Self']++; S.abilitySelfSpend += paid; } else { S.helps[item + 'Rent']++; S.rentPaid += paid; }
     return c;
   }
-  function helpOptions(q, p, multIdx) {
+  // Payout after a help: drops by helpDrop (if that item drops it), never below minPayout.
+  const dropsFor = (kind) => cfg.helpDropsPayout && (cfg.drops[kind] !== false);
+  const after = (mult, kind) => (dropsFor(kind) ? Math.max(cfg.minPayout, mult - cfg.helpDrop) : mult);
+  // What a kid would expect to feel on a fresh question of this tile (for the Slingshot).
+  function freshFelt(p, tier, theme) {
+    const pk = Math.min(0.95, cfg.knowBase[tier] * p.skill * p.cats[theme]);
+    return pk * cfg.knowAccuracy + (1 - pk) * (cfg.leanChance * 0.5 + (1 - cfg.leanChance) * 0.25);
+  }
+  function helpOptions(q, p, mult) {
     const out = [];
-    if (cfg.helpDropsPayout && multIdx >= cfg.multSteps.length - 1) return out;
     const afford = (c) => c != null && p.marbles - c >= 1;
+    const add = (o) => { o.nextMult = after(mult, o.kind); if (!(dropsFor(o.kind) && mult <= cfg.minPayout)) out.push(o); };
     if (q.hintsOpen < N) {
       const t = abilityCost(p, 'torch');
-      if (t && afford(t.cost)) out.push({ kind: 'torch', cost: t.cost, self: t.self });
-      if (afford(cfg.hintCost)) out.push({ kind: 'hint', cost: cfg.hintCost });
+      if (t && afford(t.cost)) add({ kind: 'torch', cost: t.cost, self: t.self });
+      if (afford(cfg.hintCost)) add({ kind: 'hint', cost: cfg.hintCost });
     }
     if (q.notebookUsed < cfg.notebookMaxPerQuestion && q.live.length > 2) {
       const t = abilityCost(p, 'notebook');
-      if (t && afford(t.cost)) out.push({ kind: 'notebook', cost: t.cost, self: t.self });
+      if (t && afford(t.cost)) add({ kind: 'notebook', cost: t.cost, self: t.self });
     }
     const s = abilityCost(p, 'slingshot');
-    if (s && afford(s.cost)) out.push({ kind: 'slingshot', cost: s.cost, self: s.self });
+    if (s && afford(s.cost) && !q.swapped) add({ kind: 'slingshot', cost: s.cost, self: s.self, fresh: freshFelt(p, q.tier, q.theme) });
     return out;
   }
 
@@ -177,20 +185,19 @@ function playGame(opts) {
   // Returns { right, claimer } or null if everyone folded.
   function playQuestion(active, tier, theme, mode) {
     let q = newQuestion(tier, theme);
-    let multIdx = cfg.multSteps.indexOf(tier);
+    let mult = cfg.tierPayout[tier];
     S.byTier[tier].picks++;
     S.questions[mode]++;
     time('question'); beat('Q');
-    const folded = new Set();
     const order = [];
     for (let i = 0; i < N; i++) order.push(players[(active.id + i) % N]);
     for (const c of order) {
       if (c !== active) S.extraFromFolds++;
       // Help loop
       for (let h = 0; h < 4; h++) {
-        const opts = helpOptions(q, c, multIdx);
+        const opts = helpOptions(q, c, mult);
         if (!opts.length) break;
-        const choice = c.bot.chooseHelp({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult: cfg.multSteps[multIdx], nextMult: cfg.helpDropsPayout ? cfg.multSteps[multIdx + 1] : cfg.multSteps[multIdx], options: opts, tier, players });
+        const choice = c.bot.chooseHelp({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult, options: opts, tier, players });
         if (!choice) break;
         time('help');
         if (choice.kind === 'hint') { S.helps.hint++; S.hintSpend += move(c, 'bank', cfg.hintCost); openHint(q); }
@@ -198,25 +205,24 @@ function playGame(opts) {
           payAbility(c, choice.kind);
           if (choice.kind === 'torch') openHint(q);
           else if (choice.kind === 'notebook') knockOut(q);
-          else if (choice.kind === 'slingshot') q = newQuestion(tier, theme);
+          else if (choice.kind === 'slingshot') { q = newQuestion(tier, theme); q.swapped = true; }
         }
-        if (cfg.helpDropsPayout) multIdx++;
-        G.log(`  ${c.name} uses ${choice.kind}${choice.self ? '' : ' (' + choice.cost + ')'}; payout now x${cfg.multSteps[multIdx]}`);
+        mult = after(mult, choice.kind);
+        G.log(`  ${c.name} uses ${choice.kind}${choice.self ? '' : ' (' + choice.cost + ')'}; payout now x${mult}`);
       }
-      const mult = cfg.multSteps[multIdx];
-      const d = c.bot.claim({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult, tier, players, mode });
+      const t = abilityCost(c, 'toolbox');
+      const safetyOffer = t && c.marbles - t.cost >= 1 && !(dropsFor('toolbox') && mult <= cfg.minPayout)
+        ? { cost: t.cost, mult: after(mult, 'toolbox') } : null;
+      const d = c.bot.claim({ G, q, me: c, felt: felt(q, c), cands: cands(q, c), mult, tier, players, mode, safetyOffer, maxBet: cfg.maxBet });
       if (!d || d.act === 'fold' || c.marbles < 1) {
-        folded.add(c); S.folds++; time('fold'); G.log(`  ${c.name} folds (felt ${felt(q, c).toFixed(2)})`);
+        S.folds++; time('fold'); G.log(`  ${c.name} folds (felt ${felt(q, c).toFixed(2)})`);
         continue;
       }
-      // Safety net (Toolbox): refunds the bet if wrong; it's a help, so payout drops a step.
+      // Safety net (Toolbox): refunds the bet if wrong.
       let safety = false;
-      if (d.safety && (!cfg.helpDropsPayout || multIdx < cfg.multSteps.length - 1)) {
-        const t = abilityCost(c, 'toolbox');
-        if (t && c.marbles - t.cost >= 1) { payAbility(c, 'toolbox'); safety = true; if (cfg.helpDropsPayout) multIdx++; time('help'); }
-      }
+      if (d.safety && safetyOffer) { payAbility(c, 'toolbox'); safety = true; mult = safetyOffer.mult; time('help'); }
       const stake = Math.max(1, Math.min(c.marbles, cfg.maxBet || Infinity, Math.floor(d.stake)));
-      return resolveClaim(q, c, stake, cfg.multSteps[multIdx], safety, tier, mode);
+      return resolveClaim(q, c, stake, mult, safety, tier, mode);
     }
     S.allFold++; beat('dead');
     G.log('  everyone folds');
@@ -357,7 +363,7 @@ function playGame(opts) {
     if (cfg.campFindPerKid) { G.campStash += cfg.campFindPerKid * N; S.flows.bankPaid += cfg.campFindPerKid * N; }
     G.log(`-- Camp ${n + 1} (stash ${G.campStash}) --`);
     time('story'); beat('story');
-    const qs = N;
+    const qs = cfg.campQuestions || N;
     const theme = pick(THEMES);
     for (let i = 0; i < qs; i++) {
       const asker = players[(n + i) % N];

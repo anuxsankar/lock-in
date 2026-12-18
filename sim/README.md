@@ -7,6 +7,8 @@ node sim/run.js                                   # 1000 games, random 2-4 bot t
 node sim/run.js --table bold,cautious,bluffer,analyst --games 500
 node sim/run.js --log --table bluffer,cautious,doubter --seed 11   # one game, play by play
 node sim/run.js --set maxBet=20 --set localPoolPerKid=40           # try a rule change
+node sim/hillclimb.js --steps 600 --games 1500     # tune the rules automatically (~1.5 min)
+node sim/run.js --rules sim/out/best-config.json  # play with the tuned rules
 node --test tests/sim.test.js                     # marbles are conserved, games are repeatable
 ```
 
@@ -42,3 +44,15 @@ Bots read others only from their bet size and their record of right claims. They
 - Road event: a random cart part is used; its owner earns 3.
 - Finale: the machine has 4 health per kid, and the kids get 3 turns each before he escapes (fix 5). A right claim does damage equal to its tile (1 to 3).
 - Play time is a rough estimate from per-beat seconds in the config.
+
+## Hill climb
+
+`sim/hillclimb.js` nudges one setting at a time (payouts, help costs, which helps drop the payout, camp size, bet cap, finale, game length), replays the same seeded games, and keeps any change that lowers the score. The score is zero when:
+
+- every style wins between 0.75x and about 1x its fair share,
+- a game takes about 30 minutes,
+- the finale is won 60 to 70% of the time,
+- each ability is used at least 1.5 times a game,
+- jars grow 2 to 5x, at most 10% of games see someone go broke, at least 40% of bluffs get doubted, and fewer than one question a game is folded by everyone.
+
+The winner is then checked on 5,000 games with seeds it never saw. Results go to `sim/out/best-config.json`.

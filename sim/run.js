@@ -5,6 +5,7 @@
 //   node sim/run.js --table bold,cautious,bluffer,analyst --games 500
 //   node sim/run.js --log --table bold,helper,doubter,bluffer --seed 7   one game, play by play
 //   node sim/run.js --set hintCost=4 --set ability.rent=8                change a rule
+//   node sim/run.js --rules sim/out/best-config.json                     play with the hill-climb's rules
 
 const { playGame, rngFrom } = require('./engine');
 const bots = require('./bots');
@@ -20,6 +21,7 @@ function parseArgs(argv) {
     else if (k === '--log') a.log = true;
     else if (k === '--set') a.set.push(argv[++i]);
     else if (k === '--json') a.json = true;
+    else if (k === '--rules') { const f = JSON.parse(require('fs').readFileSync(argv[++i], 'utf8')); Object.entries(f.settings || f).forEach(([key, v]) => a.set.unshift(key + '=' + JSON.stringify(v))); }
     else throw new Error('Unknown option ' + k);
   }
   return a;

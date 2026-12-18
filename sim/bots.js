@@ -69,14 +69,15 @@ function make(style, rng) {
         const pk = Math.min(0.95, kb[t] * me.skill * me.cats[ctx.theme]);
         return pk * 0.92 + (1 - pk) * (0.35 * 0.5 + 0.65 * 0.25);
       };
-      if (P.tier === 'ev') return [1, 2, 3].sort((a, b) => (ep(b) * b - (1 - ep(b))) - (ep(a) * a - (1 - ep(a))))[0];
+      const pay = ctx.cfg.tierPayout;
+      if (P.tier === 'ev') return [1, 2, 3].sort((a, b) => (ep(b) * pay[b] - (1 - ep(b))) - (ep(a) * pay[a] - (1 - ep(a))))[0];
       if (P.tier === 'safe') return ep(2) >= 0.6 ? 2 : 1;
       if (ctx.finale && style === 'cautious') return 2;
       return P.tier;
     },
 
     chooseHelp(ctx) {
-      const { felt: p, mult, nextMult, options, me } = ctx;
+      const { felt: p, mult, options, me } = ctx;
       if (p >= 0.9) return null;
       const jar = me.marbles;
       const cur = claimValue(p, mult, jar);
@@ -86,8 +87,8 @@ function make(style, rng) {
         const n = ctx.cands.length;
         if (o.kind === 'hint' || o.kind === 'torch') p2 = ctx.q.hintsOpen === ctx.players.length - 1 ? Math.max(p, 0.5) : p + 0.25 * (0.95 - p);
         else if (o.kind === 'notebook') p2 = n > 1 ? 1 / (n - 1) : p;
-        else if (o.kind === 'slingshot') { if (p > 0.3) continue; p2 = 0.4; }
-        const v = claimValue(p2, nextMult == null ? mult : nextMult, jar - o.cost) - o.cost;
+        else if (o.kind === 'slingshot') { if (p >= o.fresh) continue; p2 = o.fresh; }
+        const v = claimValue(p2, o.nextMult, jar - o.cost) - o.cost;
         const gain = v - cur + P.helpBias * 10;
         if (gain > bestGain) { bestGain = gain; best = o; }
       }
@@ -95,15 +96,21 @@ function make(style, rng) {
     },
 
     claim(ctx) {
-      const { felt: p, mult, me } = ctx;
+      const { felt: p, mult, me, safetyOffer } = ctx;
+      const cap = (x) => Math.min(x, ctx.maxBet || Infinity);
       let bluffing = false;
+      // Safety net: refunds the bet if wrong, so the claim's worth is p * payout * stake - cost.
+      if (safetyOffer && P.safety > 0) {
+        const stake = cap(stakeFor(Math.max(p, 0.5), me.marbles - safetyOffer.cost, P.bluffBig));
+        const withNet = stake * p * safetyOffer.mult - safetyOffer.cost;
+        const without = wantsClaim(p, mult) ? cap(stakeFor(p, me.marbles, false)) * (p * mult - (1 - p)) : 0;
+        if (withNet - without > 3 - P.safety * 4 && withNet > 0) return { act: 'claim', stake, safety: true };
+      }
       if (!wantsClaim(p, mult)) {
         if (P.bluff && p < 0.5 && mult >= 2 && rand() < P.bluff) bluffing = true;
         else return { act: 'fold' };
       }
-      const stake = stakeFor(p, me.marbles, bluffing);
-      const safety = P.safety > 0 && (stake >= 20 || bluffing) && p < 0.8 && rand() < P.safety;
-      return { act: 'claim', stake, safety };
+      return { act: 'claim', stake: stakeFor(p, me.marbles, bluffing), safety: false };
     },
 
     backDoubt(ctx) {
