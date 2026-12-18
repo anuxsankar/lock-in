@@ -17,7 +17,7 @@ module.exports = {
   multSteps: [3, 2, 1, 0.5],
 
   presets: [5, 10],           // plus Half and All in
-  maxBet: null,               // cap on any single bet; null = All in allowed
+  maxBet: 20,                 // cap on any single bet (fix 1: without it jars grow exponentially); null = All in allowed
   hintCost: 8,                // the turn player buys a hint without the Torch (paid to the local)
   ability: {
     selfCost: 3,              // owner uses their own ability (paid to the local)
