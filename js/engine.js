@@ -122,6 +122,26 @@
     return null;
   }
 
+  // Options are shown in a fresh random order every time a question comes up,
+  // so the authored position of the right answer can't be learned or guessed.
+  // turn.order[i] is the authored index of the option shown in slot i.
+  function dealOrder(state) {
+    return shuffle(state, [0, 1, 2, 3]);
+  }
+
+  // The turn's question as the table sees it: options in dealt order, answer remapped.
+  // Saves from before the shuffle have no order and show the authored order.
+  function shownQuestion(bank, t) {
+    var q = findQuestion(bank, t.qid);
+    if (!q || !q.options) return q;
+    var order = t.order || [0, 1, 2, 3];
+    var shown = {}, k;
+    for (k in q) shown[k] = q[k];
+    shown.options = order.map(function (i) { return q.options[i]; });
+    shown.answer = order.indexOf(q.answer);
+    return shown;
+  }
+
   function freshQuestion(state, bank, category, tier) {
     var all = bank.board.filter(function (q) { return q.category === category && q.tier === tier; });
     return pickFresh(state, all);
@@ -318,7 +338,7 @@
   function startTurn(state) {
     var who = nextAnswerer(state);
     state.turn = {
-      answerer: who, cat: null, tier: null, qid: null, stake: 0, folded: false,
+      answerer: who, cat: null, tier: null, qid: null, order: null, stake: 0, folded: false,
       haunt: null, bets: {}, bettors: [], idx: 0, option: null, pressed: false,
       right: null, steal: null, deltas: {}, ghostCredits: {}, starsFrom: state.stars, logFrom: state.starLog.length, newGhosts: []
     };
@@ -490,7 +510,7 @@
           }
           state.usedQ.push(q.id);
           state.board.tiles[action.category][action.tier] = true;
-          t.cat = action.category; t.tier = action.tier; t.qid = q.id;
+          t.cat = action.category; t.tier = action.tier; t.qid = q.id; t.order = dealOrder(state);
           if (action.tier === 'triple') star(state, CONFIG.stars.triple, 'triple');
           state.phase = 'claim';
           return state;
@@ -504,6 +524,7 @@
           if (!nq) fail('No other question left for this tile.');
           state.usedQ.push(nq.id);
           t.qid = nq.id;
+          t.order = dealOrder(state);
           t.swaps = (t.swaps || 0) + 1;
           return state;
         }
@@ -662,7 +683,7 @@
     // Settle the claim. Doubters are paid before the bank so players come first.
     function resolve(state) {
       var t = state.turn;
-      var q = findQuestion(bank, t.qid);
+      var q = shownQuestion(bank, t);
       var mult = CONFIG.payout[t.tier], k = t.pressed ? 2 : 1;
       t.right = t.option === q.answer;
       var doubts = 0;
@@ -693,7 +714,7 @@
     // Living joiners pay into the pot. Right pickers split it; a right ghost comes back instead.
     function settleSteal(state) {
       var t = state.turn, s = t.steal;
-      var q = findQuestion(bank, t.qid);
+      var q = shownQuestion(bank, t);
       var pickers = state.order.filter(function (id) { return id in s.picks || String(id) in s.picks; });
       pickers.forEach(function (id) {
         if (!P(state, id).ghost) { var fee = transfer(state, id, 'bank', CONFIG.stealJoin); s.pot += fee; s.fees += fee; }
@@ -750,6 +771,8 @@
       start: start,
       reduce: reduce,
       question: function (id) { return findQuestion(bank, id); },
+      // The current claim's question with options in the order shown on screen.
+      turnQuestion: function (state) { return shownQuestion(bank, state.turn); },
       claimOptions: claimOptions,
       betOptions: betOptions,
       betCap: betCap,

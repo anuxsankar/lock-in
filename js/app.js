@@ -659,7 +659,7 @@
   // ---------- stage ----------
 
   function questionBlock(opts) {
-    var t = game.turn, q = E.question(t.qid);
+    var t = game.turn, q = E.turnQuestion(game);
     var mult = C.payout[t.tier];
     var win = t.stake ? ': win ' + t.stake * mult * (t.pressed ? 2 : 1) : ', pays ×' + mult;
     var html = '<section class="card q' + (opts.small ? ' small' : '') + '">' +
@@ -743,7 +743,7 @@
   }
 
   function stageSteal() {
-    var g = game, t = g.turn, q = E.question(t.qid), s = t.steal;
+    var g = game, t = g.turn, q = E.turnQuestion(g), s = t.steal;
     var pop = '';
     if (ui.stealPop !== t.qid) { ui.stealPop = t.qid; if (!reduceMotion) pop = '<div class="steal-pop" aria-hidden="true"><span>STEAL!</span></div>'; }
     var rows = g.order.filter(function (id) { return id !== t.answerer; }).map(function (id) {
@@ -778,7 +778,7 @@
   }
 
   function stageReveal() {
-    var g = game, t = g.turn, q = E.question(t.qid);
+    var g = game, t = g.turn, q = E.turnQuestion(g);
     var a = name(t.answerer);
     var head;
     if (t.folded) {
