@@ -8,7 +8,6 @@ node sim/run.js --table bold,cautious,bluffer,analyst --games 500
 node sim/run.js --log --table bluffer,cautious,doubter --seed 11   # one game, play by play
 node sim/run.js --set maxBet=20 --set localPoolPerKid=40           # try a rule change
 node sim/hillclimb.js --steps 600 --games 1500     # tune the rules automatically (~1.5 min)
-node sim/run.js --rules sim/out/best-config-2.json  # play with the tuned rules
 node --test tests/sim.test.js                     # marbles are conserved, games are repeatable
 ```
 
@@ -31,7 +30,9 @@ Knowledge is modelled per question: a kid knows it (right 92% of the time), can 
 
 Bots read others only from their bet size and their record of right claims. They don't model table talk, faces or banter, which is where real bluffing lives.
 
-## Rules the spec leaves open (defaults used here)
+## Rules the spec leaves open (calls made here)
+
+The numbers below are from before tuning; current numbers are in `sim/config.js`.
 
 - Bets are capped at 20 (fix 1). Back and Doubt pay even money (fix 3); only the claimer gets the tile rate. Press doubles the claimer's bet and the Doubts. Steal joiners pay 5.
 - Only the claimer can Press. (The spec says "anyone can Press", but it doesn't say what that means for others yet.)
@@ -58,4 +59,4 @@ Bots read others only from their bet size and their record of right claims. They
 The winner is then checked on 5,000 games with seeds it never saw.
 
 - `sim/out/best-config.json`: first run. Superseded: renting cost less than using your own ability, Backs almost vanished, and camp paid more than stops.
-- `sim/out/best-config-2.json`: second run, started from the first with three limits added: rent is at least the owner's cost, harder tiles pay more, Backs are at least a third of side bets, and camp is at most 45% of what kids gain. Use this one: `node sim/run.js --rules sim/out/best-config-2.json`.
+- `sim/out/best-config-2.json`: second run, started from the first with three limits added: rent is at least the owner's cost, harder tiles pay more, Backs are at least a third of side bets, and camp is at most 45% of what kids gain. These are now the defaults in `sim/config.js` (Anu, 2026-12-18). The small misses (Slingshot ~1 use a game, someone broke in ~14% of games, bluffers ~1.3x) are left for later versions and playtests.
