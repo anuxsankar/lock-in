@@ -45,7 +45,8 @@ module.exports = {
 
   road: { ownerEarns: 3 },    // a road event uses a cart part; the owner earns a few marbles
 
-  finale: { healthPerPlayer: 3, maxTurns: 40 },
+  finale: { healthPerPlayer: 4, maxTurns: 40, rounds: 3, healOnMiss: 0 }, // fix 5 (was 3 health, no turn limit: won 99%)
+                               // rounds: turns each before he escapes (0 = up to maxTurns)
 
   // Rough seconds per beat, to estimate play time.
   seconds: {

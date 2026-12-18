@@ -458,12 +458,14 @@ function playGame(opts) {
     time('story'); beat('story');
     let health = cfg.finale.healthPerPlayer * N;
     let t = 0;
-    while (health > 0 && t < cfg.finale.maxTurns) {
+    const maxTurns = cfg.finale.rounds ? cfg.finale.rounds * N : cfg.finale.maxTurns;
+    while (health > 0 && t < maxTurns) {
       const p = players[t % N]; t++;
       if (p.marbles < 1) continue;
       const tier = p.bot.pickTier({ G, me: p, theme: pick(THEMES), knowBase: cfg.knowBase, cfg, finale: true });
       const r = playQuestion(p, tier, pick(THEMES), 'finale');
       if (r && r.right) health -= tier;
+      else if (cfg.finale.healOnMiss) health += cfg.finale.healOnMiss; // he patches it up when you miss or fold
       if (players.every((x) => x.marbles < 1)) break;
     }
     S.finaleTurns = t; S.finaleWon = health <= 0;

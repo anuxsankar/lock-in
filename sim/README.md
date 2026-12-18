@@ -31,13 +31,14 @@ Bots read others only from their bet size and their record of right claims. They
 
 ## Rules the spec leaves open (defaults used here)
 
-- Back, Doubt, Press and Steal settle like the v1 build: Backs win the tile rate from the local, Doubters pay the tile rate if the claim is right, Press doubles the claimer's bet and the Doubts, and steal joiners pay 5.
+- Bets are capped at 20 (fix 1). Back and Doubt pay even money (fix 3); only the claimer gets the tile rate. Press doubles the claimer's bet and the Doubts. Steal joiners pay 5.
 - Only the claimer can Press. (The spec says "anyone can Press", but it doesn't say what that means for others yet.)
 - Every help (bought hint, Torch, Notebook, Slingshot, Toolbox safety net) drops the payout one step: x3 → x2 → x1 → x0.5.
 - Bought hint costs 8. Using your own ability costs 3; renting someone else's costs 5, paid to the owner. Each upgrade (25) raises rent by 2 and cuts the owner's cost by 1.
+- The Notebook can be used once per question (fix 4).
 - Draft: one item per kid, the opener picks the item, highest bid wins, and bids go into the stash jar.
 - Stops: one question per kid. A fold passes the question on, hints kept. Lost bets and empty steal pots go into the camp stash. Locals pay from an unlimited purse unless `localPoolPerKid` is set.
-- Camp: one question per kid, auctioned (asker opens at 5). Winners share losers' bets. A right answer also takes an even share of the camp stash; if the answer is wrong, a right steal takes that share.
+- Camp: each camp finds a hidden stash of 40 per kid (fix 2). One question per kid, auctioned (asker opens at 5). Winners share losers' bets. A right answer also takes an even share of the camp stash; if the answer is wrong, a right steal takes that share.
 - Road event: a random cart part is used; its owner earns 3.
-- Finale: the machine has 3 health per kid. A right claim does damage equal to its tile (1 to 3).
+- Finale: the machine has 4 health per kid, and the kids get 3 turns each before he escapes (fix 5). A right claim does damage equal to its tile (1 to 3).
 - Play time is a rough estimate from per-beat seconds in the config.
