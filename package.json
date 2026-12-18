@@ -1,0 +1,9 @@
+{
+  "name": "lock-in-sim",
+  "private": true,
+  "description": "Bot simulation of the Lock In rules (no UI).",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "sim": "node sim/run.js"
+  }
+}
