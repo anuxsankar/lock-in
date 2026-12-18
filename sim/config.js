@@ -33,6 +33,7 @@ module.exports = {
   },
   notebookMaxPerQuestion: 1,  // fix 4: once per question (was 2, which made it the go-to help)
   stealJoin: 5,
+  backWin: 1,                 // with even odds, a right Back wins this many times its bet (from the local)
   sideBetOdds: 'even',        // 'tile': Backs win and Doubts lose at the tile rate (v1); 'even' (fix 3): both even money
 
   // Stops: the local asks each kid one question. Lost bets at stops feed the camp stash.

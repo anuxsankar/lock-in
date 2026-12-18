@@ -240,7 +240,7 @@ function playGame(opts) {
     let doubtTotal = 0;
     for (const o of players) {
       if (o === c) continue;
-      const d = o.bot.backDoubt({ G, me: o, claimer: c, stake, mult: cfg.sideBetOdds === 'even' ? 1 : mult, betFrac, safety, players, camp: false });
+      const d = o.bot.backDoubt({ G, me: o, claimer: c, stake, mult: cfg.sideBetOdds === 'even' ? 1 : mult, backWin: cfg.sideBetOdds === 'even' ? cfg.backWin : null, betFrac, safety, players, camp: false });
       time('sideBet');
       if (!d || d.move === 'pass') { S.passes++; continue; }
       const amt = Math.min(sideCap(o, d.move, stake, cfg.sideBetOdds === 'even' ? 1 : mult), Math.floor(d.amount));
@@ -265,7 +265,7 @@ function playGame(opts) {
     for (const b of bets) {
       const sm = cfg.sideBetOdds === 'even' ? 1 : mult; // Back/Doubt pay the tile rate, or even money
       if (b.move === 'back') {
-        if (right) move('bank', b.p, b.amount * sm); else move(b.p, lossSink(), b.amount);
+        if (right) move('bank', b.p, b.amount * sm * (cfg.sideBetOdds === 'even' ? cfg.backWin : 1)); else move(b.p, lossSink(), b.amount);
       } else if (right) move(b.p, c, b.amount * k * sm); else move(c, b.p, b.amount * k);
     }
     let lost = 0;

@@ -8,7 +8,7 @@ node sim/run.js --table bold,cautious,bluffer,analyst --games 500
 node sim/run.js --log --table bluffer,cautious,doubter --seed 11   # one game, play by play
 node sim/run.js --set maxBet=20 --set localPoolPerKid=40           # try a rule change
 node sim/hillclimb.js --steps 600 --games 1500     # tune the rules automatically (~1.5 min)
-node sim/run.js --rules sim/out/best-config.json  # play with the tuned rules
+node sim/run.js --rules sim/out/best-config-2.json  # play with the tuned rules
 node --test tests/sim.test.js                     # marbles are conserved, games are repeatable
 ```
 
@@ -55,4 +55,7 @@ Bots read others only from their bet size and their record of right claims. They
 - each ability is used at least 1.5 times a game,
 - jars grow 2 to 5x, at most 10% of games see someone go broke, at least 40% of bluffs get doubted, and fewer than one question a game is folded by everyone.
 
-The winner is then checked on 5,000 games with seeds it never saw. Results go to `sim/out/best-config.json`.
+The winner is then checked on 5,000 games with seeds it never saw.
+
+- `sim/out/best-config.json`: first run. Superseded: renting cost less than using your own ability, Backs almost vanished, and camp paid more than stops.
+- `sim/out/best-config-2.json`: second run, started from the first with three limits added: rent is at least the owner's cost, harder tiles pay more, Backs are at least a third of side bets, and camp is at most 45% of what kids gain. Use this one: `node sim/run.js --rules sim/out/best-config-2.json`.

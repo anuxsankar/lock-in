@@ -116,7 +116,7 @@ function make(style, rng) {
     backDoubt(ctx) {
       const q = estimate(ctx);
       const m = ctx.mult;
-      const evBack = q * m - (1 - q);
+      const evBack = q * m * (ctx.backWin || 1) - (1 - q);
       const evDoubt = (1 - q) - q * m + P.doubtBias;
       const jar = ctx.me.marbles;
       if (jar < 1) return { move: 'pass' };
