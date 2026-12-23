@@ -1,0 +1,10 @@
+{
+  "name": "lock-in",
+  "private": true,
+  "version": "3.0.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "questions": "node scripts/build-questions.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}

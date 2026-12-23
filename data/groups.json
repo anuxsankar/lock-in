@@ -1,0 +1,119 @@
+[
+  {
+    "id": "design-crimes",
+    "name": "Design Crimes",
+    "where": "camp",
+    "about": "Logos, type, icons, redesigns gone wrong",
+    "sonny": "I had a logo once. It cost somebody a fortune.",
+    "count": 11
+  },
+  {
+    "id": "extremely-online",
+    "name": "Extremely Online",
+    "where": "camp",
+    "about": "Internet history, memes, website origins",
+    "sonny": "I read all the terms and conditions, kiddo. I wrote some.",
+    "count": 12
+  },
+  {
+    "id": "boss-level",
+    "name": "Boss Level",
+    "where": "camp",
+    "about": "Video games and how they got made",
+    "sonny": "I love a game. Especially the bit where you continue.",
+    "count": 11
+  },
+  {
+    "id": "filler-episode",
+    "name": "Filler Episode",
+    "where": "camp",
+    "about": "Anime, manga, comics",
+    "sonny": "Two hundred episodes and nobody pays rent. Lovely.",
+    "count": 12
+  },
+  {
+    "id": "on-set",
+    "name": "On Set",
+    "where": "camp",
+    "about": "How films and shows were faked",
+    "sonny": "I cry at the credits. All those people, paid.",
+    "count": 11
+  },
+  {
+    "id": "earworms",
+    "name": "Earworms",
+    "where": "camp",
+    "about": "Songs, jingles, sounds you can’t shake",
+    "sonny": "Hum it if you like. Humming’s free.",
+    "count": 10
+  },
+  {
+    "id": "brand-secrets",
+    "name": "Brand Secrets",
+    "where": "camp",
+    "about": "What companies did before they were famous",
+    "sonny": "Every big company starts with one friendly loan.",
+    "count": 12
+  },
+  {
+    "id": "glitches",
+    "name": "Glitches",
+    "where": "camp",
+    "about": "Bugs, crashes, tech disasters",
+    "sonny": "Nothing’s broken, kiddo. It’s just expensive now.",
+    "count": 1
+  },
+  {
+    "id": "body-weird",
+    "name": "Body Weird",
+    "where": "camp",
+    "about": "Strange facts about your own body",
+    "sonny": "Look after those feet. You’ve a long walk.",
+    "count": 1
+  },
+  {
+    "id": "word-nerd",
+    "name": "Word Nerd",
+    "where": "camp",
+    "about": "Where words come from",
+    "sonny": "My favourite word’s ‘whenever’.",
+    "count": 10
+  },
+  {
+    "id": "terrible-ideas",
+    "name": "Terrible Ideas",
+    "where": "camp",
+    "about": "Failed inventions that became something else",
+    "sonny": "No such thing as a bad idea. Only a bad rate.",
+    "count": 1
+  },
+  {
+    "id": "odd-sports",
+    "name": "Odd Sports",
+    "where": "camp",
+    "about": "Olympic oddities, strange rules, strange champions",
+    "sonny": "I don’t play. I just hold the prize.",
+    "count": 1
+  },
+  {
+    "id": "goat-farmer",
+    "name": "Goat farmer",
+    "where": "stop",
+    "about": "Animals and nature",
+    "count": 12
+  },
+  {
+    "id": "lighthouse-keeper",
+    "name": "Lighthouse keeper",
+    "where": "stop",
+    "about": "Sea and sky",
+    "count": 1
+  },
+  {
+    "id": "baker",
+    "name": "Baker",
+    "where": "stop",
+    "about": "Food and maths",
+    "count": 1
+  }
+]
