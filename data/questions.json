@@ -231,6 +231,27 @@
     "source": "https://en.wikipedia.org/wiki/Cosmic_latte"
   },
   {
+    "id": "design-12",
+    "group": "design-crimes",
+    "q": "The Rubik’s Cube was invented by a man who taught what?",
+    "options": [
+      "Interior design",
+      "Chess",
+      "Watchmaking",
+      "Mathematics"
+    ],
+    "answer": 0,
+    "hints": [
+      "It happened in Budapest in the 1970s.",
+      "He first called it the Magic Cube.",
+      "He worked at an academy of arts and crafts.",
+      "It’s either interior design or mathematics."
+    ],
+    "decoy": 3,
+    "fact": "Ernő Rubik taught design and architecture.",
+    "source": "https://en.wikipedia.org/wiki/Rubik%27s_Cube"
+  },
+  {
     "id": "online-1",
     "group": "extremely-online",
     "q": "What did YouTube’s founders first imagine it as?",
@@ -712,6 +733,27 @@
     "decoy": 0,
     "fact": "The album was Bad. Sonic’s blue comes from the Sega logo.",
     "source": "https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_(character)"
+  },
+  {
+    "id": "gaming-12",
+    "group": "boss-level",
+    "q": "What did the PlayStation’s designer say the triangle button stands for?",
+    "options": [
+      "Your point of view",
+      "A mountain",
+      "A play button",
+      "The word ‘maybe’"
+    ],
+    "answer": 0,
+    "hints": [
+      "Circle means yes and cross means no.",
+      "The square is a sheet of paper, for menus.",
+      "Imagine a head, and which way it’s facing.",
+      "It’s either a mountain or your point of view."
+    ],
+    "decoy": 1,
+    "fact": "The designer was Teiyu Goto.",
+    "source": "https://www.engadget.com/2010-08-25-ps1-designer-on-the-fight-for-controller-handles-what-the-butto.html"
   },
   {
     "id": "anime-1",
@@ -1197,6 +1239,27 @@
     "source": "https://en.wikipedia.org/wiki/The_Wizard_of_Oz_(1939_film)"
   },
   {
+    "id": "onset-12",
+    "group": "on-set",
+    "q": "Mike Myers had already recorded Shrek when he asked to do it all again. Why?",
+    "options": [
+      "To sing his own songs",
+      "To sound much older",
+      "To add more jokes",
+      "To try a Scottish accent"
+    ],
+    "answer": 3,
+    "hints": [
+      "He asked after watching a rough cut.",
+      "The animators had to redo some of their work too.",
+      "The words weren’t the problem.",
+      "It’s either to sing his own songs or to try a Scottish accent."
+    ],
+    "decoy": 0,
+    "fact": "The studio is said to have spent about $4 million on the changes, though Myers doubts it.",
+    "source": "https://en.wikipedia.org/wiki/Shrek"
+  },
+  {
     "id": "music-1",
     "group": "earworms",
     "q": "The Nokia ringtone comes from a 1902 piece written for which instrument?",
@@ -1405,6 +1468,48 @@
     "decoy": 2,
     "fact": "It stops you from silently singing the tune to yourself.",
     "source": "https://en.wikipedia.org/wiki/Earworm"
+  },
+  {
+    "id": "music-11",
+    "group": "earworms",
+    "q": "Which Indian phone company’s famous signature tune did A. R. Rahman write?",
+    "options": [
+      "BSNL",
+      "Airtel",
+      "Hutch",
+      "Idea"
+    ],
+    "answer": 1,
+    "hints": [
+      "It’s been downloaded more than 150 million times.",
+      "He made a new version of it in 2010.",
+      "The company’s colour is red.",
+      "It’s either Airtel or Idea."
+    ],
+    "decoy": 3,
+    "fact": "It’s been called the most downloaded mobile music in the world.",
+    "source": "https://en.wikipedia.org/wiki/Bharti_Airtel"
+  },
+  {
+    "id": "music-12",
+    "group": "earworms",
+    "q": "The man who invented Auto-Tune used to work with sound for a very different reason. What?",
+    "options": [
+      "To track whales",
+      "To spy on submarines",
+      "To test aeroplanes",
+      "To look for oil"
+    ],
+    "answer": 3,
+    "hints": [
+      "His name is Andy Hildebrand.",
+      "He bounced sound off things he couldn’t see.",
+      "His customers were very rich companies.",
+      "It’s either to look for oil or to track whales."
+    ],
+    "decoy": 0,
+    "fact": "He wrote software that read echoes from deep underground.",
+    "source": "https://www.pbs.org/wgbh/nova/article/hildebrand-auto-tune"
   },
   {
     "id": "brands-1",
@@ -1680,6 +1785,237 @@
     "source": "https://devblogs.microsoft.com/oldnewthing/20220816-00/?p=106994"
   },
   {
+    "id": "glitches-2",
+    "group": "glitches",
+    "q": "In 1999, NASA lost a Mars probe because two teams didn’t match what?",
+    "options": [
+      "Their units",
+      "Their passwords",
+      "Their maps of Mars",
+      "Their clocks"
+    ],
+    "answer": 0,
+    "hints": [
+      "The software was made by two different groups.",
+      "The numbers were right, but they didn’t mean the same thing.",
+      "It came in too low and was destroyed.",
+      "It’s either their units or their clocks."
+    ],
+    "decoy": 3,
+    "fact": "One side used pounds of force and the other used metric newtons.",
+    "source": "https://en.wikipedia.org/wiki/Mars_Climate_Orbiter"
+  },
+  {
+    "id": "glitches-3",
+    "group": "glitches",
+    "q": "What did ‘Gangnam Style’ do to YouTube in 2014?",
+    "options": [
+      "Broke the comments section",
+      "Ran past the top of the view counter",
+      "Filled up the servers in Korea",
+      "Crashed the site for a whole day"
+    ],
+    "answer": 1,
+    "hints": [
+      "YouTube said it never expected this from a video.",
+      "The video itself kept playing just fine.",
+      "The magic number was 2,147,483,647.",
+      "It either crashed the site for a whole day or ran past the top of the view counter."
+    ],
+    "decoy": 3,
+    "fact": "YouTube had to rebuild its counter to hold bigger numbers.",
+    "source": "https://en.wikipedia.org/wiki/Gangnam_Style"
+  },
+  {
+    "id": "glitches-4",
+    "group": "glitches",
+    "q": "In 2005, a glitch in World of Warcraft got real scientists interested. What had it set off?",
+    "options": [
+      "A plague",
+      "A riot",
+      "A flood",
+      "A gold rush"
+    ],
+    "answer": 0,
+    "hints": [
+      "It was only meant to happen in one boss fight.",
+      "Players’ pets carried it out into the cities.",
+      "The scientists studied how diseases spread.",
+      "It’s either a plague or a gold rush."
+    ],
+    "decoy": 3,
+    "fact": "It was called Corrupted Blood, and players fled the cities.",
+    "source": "https://en.wikipedia.org/wiki/Corrupted_Blood_incident"
+  },
+  {
+    "id": "glitches-5",
+    "group": "glitches",
+    "q": "Someone at Pixar deleted most of Toy Story 2 by mistake. Where was the spare copy?",
+    "options": [
+      "On an iPod",
+      "In a bank vault",
+      "At home with a new mum",
+      "At Disney’s head office"
+    ],
+    "answer": 2,
+    "hints": [
+      "The office backups hadn’t worked for about a month.",
+      "It was pure luck that the copy existed.",
+      "She was working in an unusual place at the time.",
+      "It’s either in a bank vault or at home with a new mum."
+    ],
+    "decoy": 1,
+    "fact": "Galyn Susman was working from home to look after her newborn.",
+    "source": "https://en.wikipedia.org/wiki/Toy_Story_2"
+  },
+  {
+    "id": "glitches-6",
+    "group": "glitches",
+    "q": "The first Ariane 5 rocket veered off and blew up because of code left over from what?",
+    "options": [
+      "The older Ariane 4",
+      "A French fighter jet",
+      "A weather satellite",
+      "A flight simulator"
+    ],
+    "answer": 0,
+    "hints": [
+      "It lasted just 37 seconds.",
+      "The code had worked perfectly for years.",
+      "The new rocket was too fast for the old numbers.",
+      "It’s either a flight simulator or the older Ariane 4."
+    ],
+    "decoy": 3,
+    "fact": "A number got too big for the space it was given.",
+    "source": "https://en.wikipedia.org/wiki/Ariane_flight_V88"
+  },
+  {
+    "id": "glitches-7",
+    "group": "glitches",
+    "q": "In July 2024, millions of Windows computers crashed at once and grounded flights. What caused it?",
+    "options": [
+      "A hacker group",
+      "A security software update",
+      "A solar storm",
+      "A cut undersea cable"
+    ],
+    "answer": 1,
+    "hints": [
+      "About 8.5 million computers went down.",
+      "Nobody meant to do it.",
+      "The company behind it is called CrowdStrike.",
+      "It’s either a hacker group or a security software update."
+    ],
+    "decoy": 0,
+    "fact": "The update was meant to protect the computers.",
+    "source": "https://en.wikipedia.org/wiki/2024_CrowdStrike-related_IT_outages"
+  },
+  {
+    "id": "glitches-8",
+    "group": "glitches",
+    "q": "In 2012, a software bug lost the trading firm Knight Capital about $440 million. How long did it take?",
+    "options": [
+      "3 hours",
+      "1 week",
+      "2 days",
+      "45 minutes"
+    ],
+    "answer": 3,
+    "hints": [
+      "It happened on a single morning.",
+      "The program kept buying and selling by itself.",
+      "It was over before lunch.",
+      "It’s either 45 minutes or 3 hours."
+    ],
+    "decoy": 0,
+    "fact": "The firm never recovered, and another company bought it.",
+    "source": "https://en.wikipedia.org/wiki/Knight_Capital_Group"
+  },
+  {
+    "id": "glitches-9",
+    "group": "glitches",
+    "q": "In 1994, people found that Intel’s new Pentium chip was bad at what?",
+    "options": [
+      "Telling the time",
+      "Keeping cool",
+      "Dividing numbers",
+      "Drawing circles"
+    ],
+    "answer": 2,
+    "hints": [
+      "A maths professor spotted it.",
+      "It was only wrong now and then, and only by a little.",
+      "It cost Intel $475 million.",
+      "It’s either dividing numbers or telling the time."
+    ],
+    "decoy": 0,
+    "fact": "Certain pairs of numbers gave slightly wrong answers.",
+    "source": "https://en.wikipedia.org/wiki/Pentium_FDIV_bug"
+  },
+  {
+    "id": "glitches-10",
+    "group": "glitches",
+    "q": "Which animal has shut down trading on the Nasdaq stock exchange twice?",
+    "options": [
+      "A pigeon",
+      "A rat",
+      "A raccoon",
+      "A squirrel"
+    ],
+    "answer": 3,
+    "hints": [
+      "It happened in 1987 and again in 2014.",
+      "Both times, the power went out.",
+      "It’s furry, with a very good tail.",
+      "It’s either a raccoon or a squirrel."
+    ],
+    "decoy": 2,
+    "fact": "The 1987 outage lasted about 90 minutes.",
+    "source": "https://en.wikipedia.org/wiki/Electrical_disruptions_caused_by_squirrels"
+  },
+  {
+    "id": "glitches-11",
+    "group": "glitches",
+    "q": "In 2010, some iPhone 4 owners kept losing signal. What did Apple tell them?",
+    "options": [
+      "Stand near a window",
+      "Hold it differently",
+      "Buy a new one",
+      "Turn it off at night"
+    ],
+    "answer": 1,
+    "hints": [
+      "The phone’s metal edge was also its aerial.",
+      "The trouble started in the bottom left corner.",
+      "It wasn’t about where you were standing.",
+      "Either ‘turn it off at night’ or ‘hold it differently’."
+    ],
+    "decoy": 3,
+    "fact": "Apple ended up giving out free cases.",
+    "source": "https://en.wikipedia.org/wiki/IPhone_4"
+  },
+  {
+    "id": "glitches-12",
+    "group": "glitches",
+    "q": "In January 2038, some old computers will suddenly think it’s which year?",
+    "options": [
+      "1970",
+      "1938",
+      "2000",
+      "1901"
+    ],
+    "answer": 3,
+    "hints": [
+      "They count time in seconds, and they’ll run out of numbers.",
+      "The counter flips from a huge plus to a huge minus.",
+      "It’s a date before computers existed.",
+      "It’s either 1901 or 1938."
+    ],
+    "decoy": 1,
+    "fact": "They’ll jump back to 13 December 1901.",
+    "source": "https://en.wikipedia.org/wiki/Year_2038_problem"
+  },
+  {
     "id": "body-1",
     "group": "body-weird",
     "q": "Where is the smallest skeletal muscle in your body?",
@@ -1699,6 +2035,237 @@
     "decoy": 0,
     "fact": "The stapedius steadies a tiny ear bone when things get loud.",
     "source": "https://www.livescience.com/health/anatomy/whats-the-largest-muscle-in-the-body-and-the-smallest"
+  },
+  {
+    "id": "body-2",
+    "group": "body-weird",
+    "q": "Which is the only bone in your body that isn’t joined to another bone?",
+    "options": [
+      "One in your throat",
+      "One in your ear",
+      "Your kneecap",
+      "Your tailbone"
+    ],
+    "answer": 0,
+    "hints": [
+      "It’s held up only by muscles and ligaments.",
+      "It helps you swallow.",
+      "It’s shaped like a horseshoe.",
+      "It’s either your kneecap or one in your throat."
+    ],
+    "decoy": 2,
+    "fact": "It’s called the hyoid, and it sits under your chin.",
+    "source": "https://en.wikipedia.org/wiki/Hyoid_bone"
+  },
+  {
+    "id": "body-3",
+    "group": "body-weird",
+    "q": "Goosebumps are left over from when we had fur. Apart from warmth, what were they good for?",
+    "options": [
+      "Shaking off water",
+      "Feeling the wind",
+      "Hiding in grass",
+      "Looking bigger"
+    ],
+    "answer": 3,
+    "hints": [
+      "Cats still do this.",
+      "You get them when you’re scared too.",
+      "It was meant for someone else to see.",
+      "It’s either shaking off water or looking bigger."
+    ],
+    "decoy": 0,
+    "fact": "Raised fur makes an animal look harder to fight.",
+    "source": "https://en.wikipedia.org/wiki/Goose_bumps"
+  },
+  {
+    "id": "body-4",
+    "group": "body-weird",
+    "q": "Where on your body is your philtrum?",
+    "options": [
+      "Above your upper lip",
+      "Under your tongue",
+      "Behind your earlobe",
+      "Between your eyebrows"
+    ],
+    "answer": 0,
+    "hints": [
+      "It’s a small groove.",
+      "It has no known job.",
+      "In one old story, an angel put a finger there to keep you quiet.",
+      "It’s either above your upper lip or behind your earlobe."
+    ],
+    "decoy": 2,
+    "fact": "It runs from your nose to your lip.",
+    "source": "https://en.wikipedia.org/wiki/Philtrum"
+  },
+  {
+    "id": "body-5",
+    "group": "body-weird",
+    "q": "What is ‘borborygmus’?",
+    "options": [
+      "A twitching eye",
+      "A hiccup",
+      "A rumbling tummy",
+      "A blocked nose"
+    ],
+    "answer": 2,
+    "hints": [
+      "The word is ancient Greek.",
+      "The word is meant to sound like the thing.",
+      "It’s most embarrassing in a quiet meeting.",
+      "It’s either a rumbling tummy or a blocked nose."
+    ],
+    "decoy": 3,
+    "fact": "Say it slowly and you’ll hear it.",
+    "source": "https://en.wikipedia.org/wiki/Stomach_rumble"
+  },
+  {
+    "id": "body-6",
+    "group": "body-weird",
+    "q": "What is a bit different about you by the evening, compared with the morning?",
+    "options": [
+      "Your eyes are darker",
+      "Your feet are smaller",
+      "Your blood is thinner",
+      "You’re shorter"
+    ],
+    "answer": 3,
+    "hints": [
+      "It’s about a centimetre.",
+      "A night’s sleep puts it right.",
+      "Lying down helps.",
+      "Either your feet are smaller, or you’re shorter."
+    ],
+    "decoy": 1,
+    "fact": "In one study, children lost about 1.5 cm between morning and afternoon.",
+    "source": "https://en.wikipedia.org/wiki/Human_height"
+  },
+  {
+    "id": "body-7",
+    "group": "body-weird",
+    "q": "Which part of you has no blood vessels and gets its oxygen from the air?",
+    "options": [
+      "The tip of your nose",
+      "Your eardrum",
+      "The front of your eye",
+      "Your fingertips"
+    ],
+    "answer": 2,
+    "hints": [
+      "If it had any, they’d get in the way.",
+      "It has to stay perfectly clear.",
+      "Tears help to feed it.",
+      "It’s either the front of your eye or your fingertips."
+    ],
+    "decoy": 3,
+    "fact": "It’s the cornea, and oxygen reaches it through your tears.",
+    "source": "https://en.wikipedia.org/wiki/Cornea"
+  },
+  {
+    "id": "body-8",
+    "group": "body-weird",
+    "q": "About how many bones does a newborn baby have?",
+    "options": [
+      "206",
+      "270",
+      "180",
+      "350"
+    ],
+    "answer": 1,
+    "hints": [
+      "An adult has 206.",
+      "Babies don’t have the same number as adults.",
+      "Some of them join together as you grow.",
+      "It’s either 270 or 350."
+    ],
+    "decoy": 3,
+    "fact": "They fuse until you’re left with about 206.",
+    "source": "https://en.wikipedia.org/wiki/Human_skeleton"
+  },
+  {
+    "id": "body-9",
+    "group": "body-weird",
+    "q": "Which part of you moves all day but has almost no muscles inside it?",
+    "options": [
+      "Your fingers",
+      "Your lips",
+      "Your tongue",
+      "Your eyelids"
+    ],
+    "answer": 0,
+    "hints": [
+      "It’s worked by remote control.",
+      "The muscles that move it are further up.",
+      "Tendons do the pulling, like strings on a puppet.",
+      "It’s either your fingers or your tongue."
+    ],
+    "decoy": 2,
+    "fact": "The muscles are in your palm and forearm.",
+    "source": "https://en.wikipedia.org/wiki/Finger"
+  },
+  {
+    "id": "body-10",
+    "group": "body-weird",
+    "q": "Roughly a quarter of people sneeze when they do what?",
+    "options": [
+      "Smell a lemon",
+      "Hear a loud bang",
+      "Touch cold metal",
+      "Step into bright sun"
+    ],
+    "answer": 3,
+    "hints": [
+      "It runs in families.",
+      "Scientists named it ACHOO, on purpose.",
+      "It happens most when you’ve been in the dark.",
+      "They either smell a lemon or step into bright sun."
+    ],
+    "decoy": 0,
+    "fact": "It’s called the photic sneeze reflex.",
+    "source": "https://en.wikipedia.org/wiki/Photic_sneeze_reflex"
+  },
+  {
+    "id": "body-11",
+    "group": "body-weird",
+    "q": "Why is your left lung smaller than your right one?",
+    "options": [
+      "To make room for your stomach",
+      "Because it does less work",
+      "To make room for your heart",
+      "Because you lean to the right"
+    ],
+    "answer": 2,
+    "hints": [
+      "Something else lives on that side.",
+      "The left lung even has a notch cut out of it.",
+      "The thing it makes room for never stops moving.",
+      "It’s either to make room for your heart or to make room for your stomach."
+    ],
+    "decoy": 0,
+    "fact": "The right lung has three sections, and the left has only two.",
+    "source": "https://en.wikipedia.org/wiki/Lung"
+  },
+  {
+    "id": "body-12",
+    "group": "body-weird",
+    "q": "What are you really hitting when you bang your ‘funny bone’?",
+    "options": [
+      "A tendon",
+      "A nerve",
+      "A vein",
+      "A muscle"
+    ],
+    "answer": 1,
+    "hints": [
+      "It isn’t a bone at all.",
+      "It’s right under the skin at your elbow.",
+      "That’s why it feels like an electric shock.",
+      "It’s either a tendon or a nerve."
+    ],
+    "decoy": 0,
+    "fact": "It’s the ulnar nerve. The bone next to it is the humerus, which may be the joke.",
+    "source": "https://en.wikipedia.org/wiki/Ulnar_nerve"
   },
   {
     "id": "words-1",
@@ -1734,8 +2301,8 @@
     "answer": 1,
     "hints": [
       "It’s in the King James Bible.",
-      "It’s part of an old saying about tiny details.",
-      "The saying is ‘every jot and …’.",
+      "It turns up in an old saying about tiny details.",
+      "It’s a hard word to say in class without giggling.",
       "It’s either a jot or a tittle."
     ],
     "decoy": 2,
@@ -1911,6 +2478,48 @@
     "source": "https://en.wikipedia.org/wiki/OK"
   },
   {
+    "id": "words-11",
+    "group": "word-nerd",
+    "q": "The word ‘ketchup’ probably comes from a Chinese word for what?",
+    "options": [
+      "Pickled fish sauce",
+      "Sweet plum jam",
+      "Red bean paste",
+      "Soy and ginger dip"
+    ],
+    "answer": 0,
+    "hints": [
+      "The word is from Hokkien, spoken in south-east China.",
+      "There were no tomatoes in it.",
+      "Early English ketchup was made with mushrooms.",
+      "It’s either pickled fish sauce or red bean paste."
+    ],
+    "decoy": 2,
+    "fact": "It’s likely from ‘ke-chiap’, a salty fish brine.",
+    "source": "https://en.wikipedia.org/wiki/Ketchup"
+  },
+  {
+    "id": "words-12",
+    "group": "word-nerd",
+    "q": "Saying ‘blushing crow’ for ‘crushing blow’ is a spoonerism. Who was Spooner?",
+    "options": [
+      "A nervous politician",
+      "A music hall comedian",
+      "A tongue-tied radio newsreader",
+      "The head of an Oxford college"
+    ],
+    "answer": 3,
+    "hints": [
+      "He was a real person, born in 1844.",
+      "He was also a priest.",
+      "He probably never said most of the famous ones.",
+      "It’s either a tongue-tied radio newsreader or the head of an Oxford college."
+    ],
+    "decoy": 2,
+    "fact": "Reverend William Spooner ran New College, Oxford.",
+    "source": "https://en.wikipedia.org/wiki/Spoonerism"
+  },
+  {
     "id": "ideas-1",
     "group": "terrible-ideas",
     "q": "Bubble Wrap was invented in 1957 to be what?",
@@ -1932,6 +2541,237 @@
     "source": "https://www.smithsonianmag.com/innovation/accidental-invention-bubble-wrap-180971325/"
   },
   {
+    "id": "ideas-2",
+    "group": "terrible-ideas",
+    "q": "Play-Doh was first sold to do what job?",
+    "options": [
+      "Polish shoes",
+      "Clean wallpaper",
+      "Seal windows",
+      "Fill cracks in walls"
+    ],
+    "answer": 1,
+    "hints": [
+      "It was made in the 1930s, when homes burned coal.",
+      "It was good at picking things up.",
+      "You rolled it over something and the soot came off.",
+      "It was made to either clean wallpaper or fill cracks in walls."
+    ],
+    "decoy": 3,
+    "fact": "When people stopped burning coal, it became a toy.",
+    "source": "https://en.wikipedia.org/wiki/Play-Doh"
+  },
+  {
+    "id": "ideas-3",
+    "group": "terrible-ideas",
+    "q": "Why were the first Post-it notes yellow?",
+    "options": [
+      "The boss’s favourite colour was yellow",
+      "A study said yellow helps memory",
+      "Yellow ink was on sale that week",
+      "The lab next door had yellow scrap paper"
+    ],
+    "answer": 3,
+    "hints": [
+      "The glue was an accident, and so was the colour.",
+      "Nobody did any research.",
+      "Somebody just needed something to test it on.",
+      "Either the lab next door had yellow scrap paper, or yellow ink was on sale that week."
+    ],
+    "decoy": 2,
+    "fact": "The weak glue came from a failed try at a super-strong one.",
+    "source": "https://en.wikipedia.org/wiki/Post-it_note"
+  },
+  {
+    "id": "ideas-4",
+    "group": "terrible-ideas",
+    "q": "Who invented the Slinky?",
+    "options": [
+      "A dance teacher",
+      "A navy engineer",
+      "A clown",
+      "A mattress maker"
+    ],
+    "answer": 1,
+    "hints": [
+      "It was 1943, and something fell off a shelf.",
+      "It didn’t just drop. It walked.",
+      "He wasn’t trying to make a toy.",
+      "It’s either a mattress maker or a navy engineer."
+    ],
+    "decoy": 3,
+    "fact": "Richard James spent a year finding the right wire to make it walk.",
+    "source": "https://en.wikipedia.org/wiki/Slinky"
+  },
+  {
+    "id": "ideas-5",
+    "group": "terrible-ideas",
+    "q": "In the 1800s, treadmills were used for what?",
+    "options": [
+      "Exercising racehorses",
+      "Training soldiers",
+      "Punishing prisoners",
+      "Testing new shoes"
+    ],
+    "answer": 2,
+    "hints": [
+      "An English engineer introduced this use in 1818.",
+      "Nobody signed up for it.",
+      "Some of the people on it were there for months.",
+      "It’s either punishing prisoners or training soldiers."
+    ],
+    "decoy": 1,
+    "fact": "British prisoners sentenced to hard labour had to climb them for hours.",
+    "source": "https://en.wikipedia.org/wiki/Treadmill"
+  },
+  {
+    "id": "ideas-6",
+    "group": "terrible-ideas",
+    "q": "What was the engineer behind the Super Soaker water gun trying to invent?",
+    "options": [
+      "A new kind of fridge",
+      "A garden sprinkler",
+      "A fire extinguisher",
+      "A car wash"
+    ],
+    "answer": 0,
+    "hints": [
+      "He’d worked for NASA and the Air Force.",
+      "He was testing it at home when it squirted across the room.",
+      "It was meant to keep things cold.",
+      "It’s either a fire extinguisher or a new kind of fridge."
+    ],
+    "decoy": 2,
+    "fact": "Lonnie Johnson first called his water gun the Power Drencher.",
+    "source": "https://en.wikipedia.org/wiki/Super_Soaker"
+  },
+  {
+    "id": "ideas-7",
+    "group": "terrible-ideas",
+    "q": "The story goes that the microwave oven began when something melted in an engineer’s pocket. What?",
+    "options": [
+      "A wax crayon",
+      "A chocolate bar",
+      "A plastic comb",
+      "A stick of butter"
+    ],
+    "answer": 1,
+    "hints": [
+      "He was standing next to a radar machine.",
+      "He tried popcorn next.",
+      "He’d probably been saving it for later.",
+      "It’s either a chocolate bar or a wax crayon."
+    ],
+    "decoy": 0,
+    "fact": "Percy Spencer worked with radar parts at Raytheon.",
+    "source": "https://en.wikipedia.org/wiki/Percy_Spencer"
+  },
+  {
+    "id": "ideas-8",
+    "group": "terrible-ideas",
+    "q": "Before it was a mouthwash, Listerine was also sold as what?",
+    "options": [
+      "Floor cleaner",
+      "Insect spray",
+      "Hair tonic",
+      "Cough syrup"
+    ],
+    "answer": 0,
+    "hints": [
+      "It began in 1879, to kill germs during surgery.",
+      "You wouldn’t have wanted to drink it.",
+      "It was for something a lot bigger than your mouth.",
+      "It’s either floor cleaner or hair tonic."
+    ],
+    "decoy": 2,
+    "fact": "It only became a mouthwash for everyone in 1914.",
+    "source": "https://en.wikipedia.org/wiki/Listerine"
+  },
+  {
+    "id": "ideas-9",
+    "group": "terrible-ideas",
+    "q": "The Frisbee is named after a company that made what?",
+    "options": [
+      "Hats",
+      "Dinner plates",
+      "Pies",
+      "Dustbin lids"
+    ],
+    "answer": 2,
+    "hints": [
+      "Students at Yale threw the empties around.",
+      "It was the packaging that flew, not the product.",
+      "The product was round too.",
+      "It’s either dustbin lids or pies."
+    ],
+    "decoy": 3,
+    "fact": "The Frisbie Pie Company sold its pies in tins that flew nicely.",
+    "source": "https://en.wikipedia.org/wiki/Frisbee"
+  },
+  {
+    "id": "ideas-10",
+    "group": "terrible-ideas",
+    "q": "The man who invented the ice lolly says he did it by accident. How old was he?",
+    "options": [
+      "19",
+      "7",
+      "32",
+      "11"
+    ],
+    "answer": 3,
+    "hints": [
+      "It was a cold night in 1905.",
+      "He left a drink outside with the stirring stick in it.",
+      "He was still at school.",
+      "It’s either 19 or 11."
+    ],
+    "decoy": 0,
+    "fact": "Frank Epperson only got round to patenting it at 29.",
+    "source": "https://en.wikipedia.org/wiki/Ice_pop"
+  },
+  {
+    "id": "ideas-11",
+    "group": "terrible-ideas",
+    "q": "In the Second World War, a scientist trained which animals to steer a bomb?",
+    "options": [
+      "Pigeons",
+      "Monkeys",
+      "Dolphins",
+      "Bats"
+    ],
+    "answer": 0,
+    "hints": [
+      "It was tested, but never used in battle.",
+      "They were trained to tap a picture of the target.",
+      "They were paid in food.",
+      "It’s either bats or pigeons."
+    ],
+    "decoy": 3,
+    "fact": "They pecked at a screen in the nose of the bomb. The army cancelled it in 1944.",
+    "source": "https://en.wikipedia.org/wiki/Project_Pigeon"
+  },
+  {
+    "id": "ideas-12",
+    "group": "terrible-ideas",
+    "q": "Why was the first bubble gum pink?",
+    "options": [
+      "To match people’s tongues",
+      "To look like strawberries",
+      "It was the only dye around",
+      "A child chose the colour"
+    ],
+    "answer": 2,
+    "hints": [
+      "The man who made it wasn’t really a sweet maker.",
+      "There was no big plan.",
+      "He used whatever was on the shelf.",
+      "Either it was the only dye around, or a child chose the colour."
+    ],
+    "decoy": 3,
+    "fact": "Walter Diemer was an accountant at a gum company. His first batch came out grey, and pink dye was all he had.",
+    "source": "https://en.wikipedia.org/wiki/Bubble_gum"
+  },
+  {
     "id": "sports-1",
     "group": "odd-sports",
     "q": "Which of these once won people Olympic medals?",
@@ -1951,6 +2791,237 @@
     "decoy": 3,
     "fact": "It was part of the architecture contest.",
     "source": "https://en.wikipedia.org/wiki/Art_competitions_at_the_Summer_Olympics"
+  },
+  {
+    "id": "sports-2",
+    "group": "odd-sports",
+    "q": "Which of these was an Olympic sport until 1920?",
+    "options": [
+      "Sack racing",
+      "Tug of war",
+      "Darts",
+      "Arm wrestling"
+    ],
+    "answer": 1,
+    "hints": [
+      "It was in every Games from 1900.",
+      "It’s a team sport.",
+      "You win by going backwards.",
+      "It’s either arm wrestling or tug of war."
+    ],
+    "decoy": 3,
+    "fact": "It hasn’t been back since.",
+    "source": "https://en.wikipedia.org/wiki/Tug_of_war"
+  },
+  {
+    "id": "sports-3",
+    "group": "odd-sports",
+    "q": "In which real sport do you win by knockout or by checkmate?",
+    "options": [
+      "Royal fencing",
+      "Battle draughts",
+      "Speed judo",
+      "Chess boxing"
+    ],
+    "answer": 3,
+    "hints": [
+      "There are eleven rounds.",
+      "The idea came from a French comic book.",
+      "You take your gloves off every other round.",
+      "It’s either chess boxing or speed judo."
+    ],
+    "decoy": 2,
+    "fact": "Players swap between a round of chess and a round of boxing.",
+    "source": "https://en.wikipedia.org/wiki/Chess_boxing"
+  },
+  {
+    "id": "sports-4",
+    "group": "odd-sports",
+    "q": "The first man to finish the 1904 Olympic marathon was disqualified. How had he covered part of it?",
+    "options": [
+      "On a tram",
+      "In a car",
+      "On a bicycle",
+      "On a horse"
+    ],
+    "answer": 1,
+    "hints": [
+      "He’d given up after nine miles.",
+      "He joined the race again at mile 19.",
+      "It was a very modern way to cheat.",
+      "It’s either in a car or on a bicycle."
+    ],
+    "decoy": 2,
+    "fact": "The real winner had been given brandy, egg whites and rat poison to keep him going.",
+    "source": "https://en.wikipedia.org/wiki/Athletics_at_the_1904_Summer_Olympics_%E2%80%93_Men%27s_marathon"
+  },
+  {
+    "id": "sports-5",
+    "group": "odd-sports",
+    "q": "An Olympic gold medal is mostly made of what?",
+    "options": [
+      "Copper",
+      "Bronze",
+      "Silver",
+      "Gold"
+    ],
+    "answer": 2,
+    "hints": [
+      "The last solid gold ones were given out in 1912.",
+      "Only about 6 grams of it is gold.",
+      "Its main metal is worth a lot less than gold.",
+      "It’s either copper or silver."
+    ],
+    "decoy": 0,
+    "fact": "It’s at least 92.5% silver, with gold on the outside.",
+    "source": "https://en.wikipedia.org/wiki/Olympic_medal"
+  },
+  {
+    "id": "sports-6",
+    "group": "odd-sports",
+    "q": "Tennis balls used to be white. Why did they turn yellow?",
+    "options": [
+      "To stand out on grass",
+      "To show up on TV",
+      "To please a sponsor",
+      "To hide the dirt"
+    ],
+    "answer": 1,
+    "hints": [
+      "The change came in 1972.",
+      "The players weren’t the ones who had trouble.",
+      "Wimbledon held out until 1986.",
+      "It’s either to hide the dirt or to show up on TV."
+    ],
+    "decoy": 3,
+    "fact": "White balls were hard to follow on screen.",
+    "source": "https://en.wikipedia.org/wiki/Tennis_ball"
+  },
+  {
+    "id": "sports-7",
+    "group": "odd-sports",
+    "q": "Which sport has been played on the Moon?",
+    "options": [
+      "Football",
+      "Frisbee",
+      "Cricket",
+      "Golf"
+    ],
+    "answer": 3,
+    "hints": [
+      "The astronaut was Alan Shepard.",
+      "He stuck part of his kit onto a scoop for collecting rocks.",
+      "He took two shots, and the best went about 40 yards.",
+      "It’s either golf or cricket."
+    ],
+    "decoy": 2,
+    "fact": "He used the head of a six-iron.",
+    "source": "https://en.wikipedia.org/wiki/Alan_Shepard"
+  },
+  {
+    "id": "sports-8",
+    "group": "odd-sports",
+    "q": "Badminton had an earlier name, taken from which Indian city?",
+    "options": [
+      "Pune",
+      "Lucknow",
+      "Kochi",
+      "Shimla"
+    ],
+    "answer": 0,
+    "hints": [
+      "British officers played it there in the 1800s.",
+      "The name we use now comes from a big house in England.",
+      "The city used to be spelled differently in English.",
+      "It’s either Pune or Lucknow."
+    ],
+    "decoy": 1,
+    "fact": "It was called ‘Poona’.",
+    "source": "https://en.wikipedia.org/wiki/Badminton"
+  },
+  {
+    "id": "sports-9",
+    "group": "odd-sports",
+    "q": "Winners of a 2009 wife-carrying race got the couple’s combined weight in what?",
+    "options": [
+      "Cheese",
+      "Potatoes",
+      "Beer",
+      "Chocolate"
+    ],
+    "answer": 2,
+    "hints": [
+      "The sport comes from Finland.",
+      "You don’t have to be married.",
+      "The winners needed help getting it home.",
+      "It’s either potatoes or beer."
+    ],
+    "decoy": 1,
+    "fact": "That was 120 kg of it.",
+    "source": "https://en.wikipedia.org/wiki/Wife-carrying"
+  },
+  {
+    "id": "sports-10",
+    "group": "odd-sports",
+    "q": "The longest tennis match ever was played at Wimbledon in 2010. How long did it last?",
+    "options": [
+      "11 hours",
+      "8 hours",
+      "15 hours",
+      "6 hours"
+    ],
+    "answer": 0,
+    "hints": [
+      "It took three days to finish.",
+      "The scoreboard gave up at 47–47.",
+      "The last set alone ended 70–68.",
+      "It’s either 8 hours or 11 hours."
+    ],
+    "decoy": 1,
+    "fact": "It took 11 hours and 5 minutes. John Isner beat Nicolas Mahut.",
+    "source": "https://en.wikipedia.org/wiki/Isner%E2%80%93Mahut_match_at_the_2010_Wimbledon_Championships"
+  },
+  {
+    "id": "sports-11",
+    "group": "odd-sports",
+    "q": "On Cooper’s Hill in England, people throw themselves down a steep slope after what?",
+    "options": [
+      "A barrel of cider",
+      "A greased pig",
+      "A giant pumpkin",
+      "A wheel of cheese"
+    ],
+    "answer": 3,
+    "hints": [
+      "It’s a race, and almost nobody stays on their feet.",
+      "In 2013, it was swapped for a foam one to be safer.",
+      "Whoever finishes first gets to keep it.",
+      "It’s either a barrel of cider or a wheel of cheese."
+    ],
+    "decoy": 0,
+    "fact": "It’s a Double Gloucester weighing 3 to 4 kg, and nobody ever catches it.",
+    "source": "https://en.wikipedia.org/wiki/Cooper%27s_Hill_Cheese-Rolling_and_Wake"
+  },
+  {
+    "id": "sports-12",
+    "group": "odd-sports",
+    "q": "The first international cricket match, in 1844, was between which two countries?",
+    "options": [
+      "USA and Canada",
+      "Scotland and Ireland",
+      "England and Australia",
+      "India and England"
+    ],
+    "answer": 0,
+    "hints": [
+      "It was 33 years before the first Test match.",
+      "It was played in New York.",
+      "Neither team is famous for cricket now.",
+      "It’s either Scotland and Ireland or USA and Canada."
+    ],
+    "decoy": 1,
+    "fact": "It was at the St George’s Cricket Club.",
+    "source": "https://en.wikipedia.org/wiki/International_cricket"
   },
   {
     "id": "farmer-1",
@@ -2226,6 +3297,237 @@
     "source": "https://www.space.com/26932-moon-smell-apollo-lunar-aroma.html"
   },
   {
+    "id": "keeper-2",
+    "group": "lighthouse-keeper",
+    "q": "What’s odd about the Sargasso Sea?",
+    "options": [
+      "It has no fish",
+      "It has no salt",
+      "It has no waves",
+      "It has no coast"
+    ],
+    "answer": 3,
+    "hints": [
+      "It’s in the Atlantic.",
+      "It’s named after a floating seaweed.",
+      "You could never build me a lighthouse there.",
+      "Either it has no coast, or it has no salt."
+    ],
+    "decoy": 1,
+    "fact": "Four ocean currents are its only borders.",
+    "source": "https://en.wikipedia.org/wiki/Sargasso_Sea"
+  },
+  {
+    "id": "keeper-3",
+    "group": "lighthouse-keeper",
+    "q": "On Mars, what colour is the sky around the setting Sun?",
+    "options": [
+      "Purple",
+      "Green",
+      "Blue",
+      "Red"
+    ],
+    "answer": 2,
+    "hints": [
+      "The daytime sky there is a dusty reddish colour.",
+      "It’s the opposite of what you’d expect.",
+      "Dust in the air is the reason.",
+      "It’s either green or blue."
+    ],
+    "decoy": 1,
+    "fact": "Mars has red days and blue sunsets, the reverse of ours.",
+    "source": "https://en.wikipedia.org/wiki/Extraterrestrial_sky"
+  },
+  {
+    "id": "keeper-4",
+    "group": "lighthouse-keeper",
+    "q": "One tiny sea creature can turn back into its baby form and start again. What is it?",
+    "options": [
+      "A jellyfish",
+      "A seahorse",
+      "A sea slug",
+      "A shrimp"
+    ],
+    "answer": 0,
+    "hints": [
+      "It does this when it’s hurt or old.",
+      "It’s smaller than your little fingernail.",
+      "It has no bones and no brain.",
+      "It’s either a jellyfish or a seahorse."
+    ],
+    "decoy": 1,
+    "fact": "It’s called the immortal jellyfish, though most still get eaten.",
+    "source": "https://en.wikipedia.org/wiki/Turritopsis_dohrnii"
+  },
+  {
+    "id": "keeper-5",
+    "group": "lighthouse-keeper",
+    "q": "In 1997, microphones picked up a huge underwater sound called the Bloop. What was it?",
+    "options": [
+      "A lost submarine",
+      "A volcano",
+      "A giant squid",
+      "Cracking ice"
+    ],
+    "answer": 3,
+    "hints": [
+      "For a while, people hoped it was a monster.",
+      "It wasn’t alive.",
+      "It came from the far south.",
+      "It’s either cracking ice or a giant squid."
+    ],
+    "decoy": 2,
+    "fact": "It was an icequake.",
+    "source": "https://en.wikipedia.org/wiki/Bloop"
+  },
+  {
+    "id": "keeper-6",
+    "group": "lighthouse-keeper",
+    "q": "What finished off the great Lighthouse of Alexandria?",
+    "options": [
+      "An invading army",
+      "A tidal wave",
+      "Earthquakes",
+      "Lightning"
+    ],
+    "answer": 2,
+    "hints": [
+      "It stood for well over a thousand years.",
+      "It didn’t fall all at once.",
+      "The trouble came from below.",
+      "It’s either a tidal wave or earthquakes."
+    ],
+    "decoy": 1,
+    "fact": "Its last stones were used to build a fort, which is still there.",
+    "source": "https://en.wikipedia.org/wiki/Lighthouse_of_Alexandria"
+  },
+  {
+    "id": "keeper-7",
+    "group": "lighthouse-keeper",
+    "q": "About how many sunrises do astronauts on the space station see in a day?",
+    "options": [
+      "8",
+      "16",
+      "24",
+      "2"
+    ],
+    "answer": 1,
+    "hints": [
+      "They’re moving very fast.",
+      "One trip around the Earth takes them about 93 minutes.",
+      "Divide 24 hours by an hour and a half.",
+      "It’s either 8 or 16."
+    ],
+    "decoy": 0,
+    "fact": "They get just as many sunsets.",
+    "source": "https://en.wikipedia.org/wiki/International_Space_Station"
+  },
+  {
+    "id": "keeper-8",
+    "group": "lighthouse-keeper",
+    "q": "Which planet was found with maths before anyone knew where to look?",
+    "options": [
+      "Neptune",
+      "Saturn",
+      "Mercury",
+      "Uranus"
+    ],
+    "answer": 0,
+    "hints": [
+      "Another planet was wobbling, and this one was to blame.",
+      "It was found in 1846, almost exactly where the sums said.",
+      "Galileo saw it and thought it was a star.",
+      "It’s either Uranus or Neptune."
+    ],
+    "decoy": 3,
+    "fact": "Le Verrier’s sums were off by less than one degree.",
+    "source": "https://en.wikipedia.org/wiki/Neptune"
+  },
+  {
+    "id": "keeper-9",
+    "group": "lighthouse-keeper",
+    "q": "Point Nemo is the spot in the ocean furthest from land. Who are often the nearest people to it?",
+    "options": [
+      "Whale scientists",
+      "Astronauts",
+      "Easter Islanders",
+      "Antarctic explorers"
+    ],
+    "answer": 1,
+    "hints": [
+      "Land is about 2,700 km away.",
+      "They don’t stay near for long.",
+      "They’re about 400 km away, and moving fast.",
+      "It’s either Easter Islanders or astronauts."
+    ],
+    "decoy": 2,
+    "fact": "The space station passes overhead. Old spacecraft are also dumped there.",
+    "source": "https://en.wikipedia.org/wiki/Pole_of_inaccessibility"
+  },
+  {
+    "id": "keeper-10",
+    "group": "lighthouse-keeper",
+    "q": "The Moon is slowly drifting away from us. How far does it go in a year?",
+    "options": [
+      "About 4 kilometres",
+      "About 4 metres",
+      "About 4 centimetres",
+      "About 40 metres"
+    ],
+    "answer": 2,
+    "hints": [
+      "We measure it by bouncing lasers off the Moon.",
+      "The mirrors were left there by Apollo astronauts.",
+      "You wouldn’t notice it in a lifetime.",
+      "It’s either about 4 centimetres or about 4 metres."
+    ],
+    "decoy": 1,
+    "fact": "It’s 3.8 cm a year.",
+    "source": "https://en.wikipedia.org/wiki/Lunar_distance"
+  },
+  {
+    "id": "keeper-11",
+    "group": "lighthouse-keeper",
+    "q": "What did the man who discovered Uranus want to call it?",
+    "options": [
+      "Albert",
+      "George",
+      "Victoria",
+      "Hercules"
+    ],
+    "answer": 1,
+    "hints": [
+      "He found it in 1781, and first took it for a comet.",
+      "He wanted to please somebody important.",
+      "That somebody was a king.",
+      "It’s either Albert or George."
+    ],
+    "decoy": 0,
+    "fact": "William Herschel wanted ‘George’s Star’, after King George III.",
+    "source": "https://en.wikipedia.org/wiki/Uranus"
+  },
+  {
+    "id": "keeper-12",
+    "group": "lighthouse-keeper",
+    "q": "How do many starfish eat a meal that’s too big for their mouth?",
+    "options": [
+      "Crush it with a rock",
+      "Ask other starfish to help",
+      "Chew it with their arms",
+      "Push their stomach out"
+    ],
+    "answer": 3,
+    "hints": [
+      "They don’t have teeth.",
+      "They don’t bother bringing the food inside.",
+      "Something that should stay inside comes out.",
+      "They either chew it with their arms or push their stomach out."
+    ],
+    "decoy": 2,
+    "fact": "They digest the food first and take it in afterwards.",
+    "source": "https://en.wikipedia.org/wiki/Starfish"
+  },
+  {
     "id": "baker-1",
     "group": "baker",
     "q": "You make four straight cuts across a flat pizza, without moving the slices. What’s the most pieces you can get?",
@@ -2245,5 +3547,236 @@
     "decoy": 2,
     "fact": "Each new cut can cross all the old ones.",
     "source": "https://en.wikipedia.org/wiki/Lazy_caterer%27s_sequence"
+  },
+  {
+    "id": "baker-2",
+    "group": "baker",
+    "q": "How many people do you need in a room for a better than even chance that two share a birthday?",
+    "options": [
+      "23",
+      "100",
+      "183",
+      "57"
+    ],
+    "answer": 0,
+    "hints": [
+      "It’s far fewer than most people guess.",
+      "Count the pairs of people, not the people.",
+      "A football match has nearly enough people on the pitch.",
+      "It’s either 23 or 57."
+    ],
+    "decoy": 3,
+    "fact": "With 70 people, it’s 99.9% certain.",
+    "source": "https://en.wikipedia.org/wiki/Birthday_problem"
+  },
+  {
+    "id": "baker-3",
+    "group": "baker",
+    "q": "To a scientist, which of these is a berry?",
+    "options": [
+      "A strawberry",
+      "A banana",
+      "A cherry",
+      "A raspberry"
+    ],
+    "answer": 1,
+    "hints": [
+      "The names are no help at all.",
+      "A true berry comes from one flower and has no hard stone.",
+      "It’s the one you’d least expect.",
+      "It’s either a banana or a cherry."
+    ],
+    "decoy": 2,
+    "fact": "Strawberries and raspberries don’t count.",
+    "source": "https://en.wikipedia.org/wiki/Berry_(botany)"
+  },
+  {
+    "id": "baker-4",
+    "group": "baker",
+    "q": "The croissant was inspired by a pastry from which country?",
+    "options": [
+      "Austria",
+      "Belgium",
+      "Italy",
+      "Turkey"
+    ],
+    "answer": 0,
+    "hints": [
+      "A soldier turned baker brought the idea to Paris in the 1830s.",
+      "The French name for this kind of baking still points to where it came from.",
+      "The original is called a kipferl.",
+      "It’s either Austria or Belgium."
+    ],
+    "decoy": 1,
+    "fact": "August Zang opened a Viennese bakery in Paris, and French bakers copied him.",
+    "source": "https://en.wikipedia.org/wiki/Croissant"
+  },
+  {
+    "id": "baker-5",
+    "group": "baker",
+    "q": "Which country invented Hawaiian pizza?",
+    "options": [
+      "The United States",
+      "Italy",
+      "Australia",
+      "Canada"
+    ],
+    "answer": 3,
+    "hints": [
+      "It was 1962, and the cook was born in Greece.",
+      "It wasn’t made anywhere near a beach.",
+      "They’re polite about it.",
+      "It’s either the United States or Canada."
+    ],
+    "decoy": 0,
+    "fact": "Iceland’s president once joked that he’d like to ban pineapple on pizza.",
+    "source": "https://en.wikipedia.org/wiki/Hawaiian_pizza"
+  },
+  {
+    "id": "baker-6",
+    "group": "baker",
+    "q": "What does a mathematician call the shape of a Pringle?",
+    "options": [
+      "A truncated ellipsoid",
+      "An elliptic cylinder",
+      "A hyperbolic paraboloid",
+      "A double catenary"
+    ],
+    "answer": 2,
+    "hints": [
+      "A horse’s saddle is the same shape.",
+      "It curves up one way and down the other.",
+      "It’s a mouthful, like the crisp.",
+      "It’s either a hyperbolic paraboloid or an elliptic cylinder."
+    ],
+    "decoy": 1,
+    "fact": "The curve lets them stack neatly in the tube.",
+    "source": "https://en.wikipedia.org/wiki/Pringles"
+  },
+  {
+    "id": "baker-7",
+    "group": "baker",
+    "q": "Where was the Caesar salad invented?",
+    "options": [
+      "France",
+      "Italy",
+      "Greece",
+      "Mexico"
+    ],
+    "answer": 3,
+    "hints": [
+      "It was 1924, and the kitchen was running out of food.",
+      "Julius Caesar had nothing to do with it.",
+      "Caesar was the owner’s first name.",
+      "It’s either Italy or Mexico."
+    ],
+    "decoy": 1,
+    "fact": "It was at Caesar Cardini’s restaurant in Tijuana.",
+    "source": "https://en.wikipedia.org/wiki/Caesar_salad"
+  },
+  {
+    "id": "baker-8",
+    "group": "baker",
+    "q": "Three boxes, one cake. You pick one, and I open an empty one from the other two. If you switch, what’s your chance of cake?",
+    "options": [
+      "3 in 4",
+      "2 in 3",
+      "1 in 3",
+      "1 in 2"
+    ],
+    "answer": 1,
+    "hints": [
+      "I know where the cake is, and I’d never show it to you.",
+      "Your first pick was probably wrong.",
+      "It’s better to switch.",
+      "It’s either 2 in 3 or 1 in 2."
+    ],
+    "decoy": 3,
+    "fact": "About 10,000 people wrote to a magazine to say this was wrong. It isn’t.",
+    "source": "https://en.wikipedia.org/wiki/Monty_Hall_problem"
+  },
+  {
+    "id": "baker-9",
+    "group": "baker",
+    "q": "Which is the only number with its letters in alphabetical order when you write it in English?",
+    "options": [
+      "Eighty",
+      "Sixty",
+      "Forty",
+      "Fifty"
+    ],
+    "answer": 2,
+    "hints": [
+      "Don’t shout. Spell it in your head.",
+      "It’s one of the tens.",
+      "The letter F comes first.",
+      "It’s either fifty or forty."
+    ],
+    "decoy": 3,
+    "fact": "F, O, R, T, Y. Nothing else works.",
+    "source": "checked by listing the number names"
+  },
+  {
+    "id": "baker-10",
+    "group": "baker",
+    "q": "White chocolate is missing which part of real chocolate?",
+    "options": [
+      "Cocoa solids",
+      "Sugar",
+      "Cocoa butter",
+      "Milk"
+    ],
+    "answer": 0,
+    "hints": [
+      "It does have something from the cocoa bean in it.",
+      "The missing part is what makes chocolate brown.",
+      "The missing part is also what makes it bitter.",
+      "It’s either milk or cocoa solids."
+    ],
+    "decoy": 3,
+    "fact": "It’s made from cocoa butter, sugar and milk.",
+    "source": "https://en.wikipedia.org/wiki/White_chocolate"
+  },
+  {
+    "id": "baker-11",
+    "group": "baker",
+    "q": "Which animals can’t feel the burn of a chilli?",
+    "options": [
+      "Pigs",
+      "Birds",
+      "Mice",
+      "Snakes"
+    ],
+    "answer": 1,
+    "hints": [
+      "The chilli plant would like them to eat its fruit.",
+      "They don’t chew, so the seeds survive.",
+      "They drop the seeds far away.",
+      "It’s either snakes or birds."
+    ],
+    "decoy": 3,
+    "fact": "Mammals crush the seeds, so the burn is there to keep us away.",
+    "source": "https://en.wikipedia.org/wiki/Capsaicin"
+  },
+  {
+    "id": "baker-12",
+    "group": "baker",
+    "q": "Before growers made them orange, what colours were most carrots?",
+    "options": [
+      "White and green",
+      "Red and black",
+      "Purple and yellow",
+      "Pink and white"
+    ],
+    "answer": 2,
+    "hints": [
+      "They were first grown around Persia.",
+      "The Dutch are behind the orange ones.",
+      "One of the colours is a lot like beetroot.",
+      "It’s either white and green or purple and yellow."
+    ],
+    "decoy": 0,
+    "fact": "Orange carrots were developed by Dutch growers.",
+    "source": "https://en.wikipedia.org/wiki/Carrot"
   }
 ]
