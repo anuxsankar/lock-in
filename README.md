@@ -1,49 +1,45 @@
-# Lock-In: Are We Home Yet?
+# Lock In
 
-A betting trivia party game for 2 to 4 players around one laptop or big screen. You're trapped inside a forgotten cartoon, *Are We Home Yet?*, hosted by Mr. Pickles. The only way out is a show good enough for the finale to air, so you claim you know answers, bluff, and bet on each other.
+A betting trivia party game for 2 to 4 people on one shared screen. One person taps for everybody.
 
-One person drives the keyboard for the whole table. Everything is out in the open: nobody types in secret, and spectators shout along.
+This is the first playable of the new version. It covers the treehouse, one stop on the road and Sonny's quiz night at camp. The vault, the boss fights, the Gherkin Gang and the NSFW pack are not in it yet. The question it is meant to answer: **does borrowing from Sonny make a bet feel big?**
 
 ## Play
 
-- **Online:** https://anuxsankar.github.io/lock-in/ (GitHub Pages)
-- **Offline:** download the repo and open `index.html`. No server, no build step, no network; the fonts ship with the game.
+There is nothing to install. Serve the folder and open it:
 
-One episode is about 15 minutes. It saves after every move, so a refresh can be resumed from the cast screen.
+    python3 -m http.server 8000
 
-## An episode
+Enter presses the dark button, A to D pick an answer, and the arrow keys drive. The game saves itself in the browser, and the menu has an undo.
 
-Title card → Mr. Pickles → Captain Scroll shows the route → **3 stops** (Wobbly Woods, Puddlejump Pier, Grumble Bridge) → the finale → home to Sunnyside Hollow.
+## Change the rules
 
-Each stop is 4 claim turns and one **show round** (a group emoji rebus). Between stops is a **checkpoint**.
+Every number is in `js/config.js`, marked as agreed or still being tested. Change it and refresh.
 
-### A claim turn
+These are first guesses that need a playtest:
 
-1. **Pick a tile.** 4 categories × Single, Double, Triple (pays ×1, ×2, ×3). Clear a category and a new one unlocks.
-2. **Claim or fold.** Bet 5, 10, Half or All in that you know it, without saying it. Fold costs 5.
-3. **Back, Doubt or Pass.** Everyone else, in turn. Back wins with the claimer at the tile's rate; Doubt wins your amount if they're wrong and pays the rate if they're right.
-4. **Answer.** Said out loud; the driver locks A to D.
-5. **Double down or hold.** Doubling down doubles the claim and every Doubt. Backs never change.
-6. **Steal.** If the claimer is wrong, the answer stays hidden and everyone else can tap a different answer or pass. Right pickers split the pot; a right ghost comes back.
-7. **Reveal.** Marbles roll out of the jar to the winners.
+- Everyone starts with 30 marbles.
+- Borrow 10, owe 12. At camp, pay 2 to wait and still owe 12. If you can't pay, work it off.
+- From a player's second loan, the small print adds 3 unless someone reads it out (press it).
+- The Toolbox gives back at most 10 of a wrong bet.
+- A steal costs 5.
+- At camp, Sonny bets 20 marbles against your item, or offers double or nothing on your debt. Saying no costs 2.
+- Guessing how many things you passed on the road is free and pays 5.
 
-### Gold Stars and ghosts
+## Where things are
 
-- **Gold Stars** are the ratings. Triples, big claims, Doubts, Presses and caught bluffs push them up; folds pull them down. 30 airs the finale.
-- **Ghosts.** Hit 0 marbles and you're a ghost at once. At each checkpoint, fewest marbles becomes a ghost too. Ghosts get no questions but Back or Doubt for free: each right call takes 10 off their revive cost (40 to start). Once per stop, a ghost can **haunt** the player picking, who must take a Triple.
-- **Revive.** At the next checkpoint, the living chip in to bring a ghost back, or try a free group rebus. In a 2-player game the ghost goes straight to the rebus.
-- Anyone still a ghost at the finale stays in the cartoon.
+| Path | What it is |
+| --- | --- |
+| `js/config.js` | Every number you might want to tune |
+| `js/engine.js` | The rules, with no drawing. `reduce(state, action)` returns the next state |
+| `js/scene.js` | The moving picture |
+| `js/app.js` | The words, cards and buttons |
+| `js/art/` | `line.js` and `cast.js` draw the ink people, `crayon.js` and `doodles.js` draw the world |
+| `data/` | The questions. Run `npm run questions` after changing them |
 
-## Keys for the driver
+## Check and pack
 
-Every button shows its key. `Enter` continues, `Z` undoes, `?` or `Esc` opens the rules. On the board, `1` to `4` picks a category and `S`, `D`, `T` the tile.
+    npm test         # rules, plus 1,500 random full games
+    npm run build    # one file with everything inside: dist/lock-in.html
 
-## Code
-
-- `js/engine.js` pure rules: `reduce(state, action)`, seeded randomness, no DOM.
-- `js/app.js` the UI: one `controls()` list per phase drives buttons, keys and the key strip.
-- `js/art.js` hand-built SVG: player shapes, Mr. Pickles, Captain Scroll, the route.
-- `data/questions.json` → `js/questions.js` with `npm run build:questions`.
-- `npm test` runs the rules tests, including a fuzz of 400 random episodes.
-
-See `NOTES.md` for the calls this build makes where the design was still open.
+Both need Node 20 or newer. The fonts are Gaegu and Rubik, under the licence in `fonts/OFL.txt`.

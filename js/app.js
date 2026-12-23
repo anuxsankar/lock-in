@@ -1,1092 +1,176 @@
-/*
- * Lock-In v1 UI: one shared screen, one driver.
- *
- * The engine owns the rules; this file only draws the state and turns the
- * driver's keys and clicks into engine actions. Every phase declares its
- * controls once (`controls()`): the same list draws the buttons, binds the
- * keys and fills the key strip, so a key never does something the screen
- * doesn't show.
- */
-(function () {
-  'use strict';
+/* The screens: one task at a time, said in the bar at the bottom, with its buttons beside it. */
+(() => {
+  const E = Engine, C = E.C, $ = i => document.getElementById(i), SAVE = 'lockin-v3', SEEN = 'lockin-v3-seen';
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: play on without saving */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* same */ } } };
+  let G = null, past = [], ui = { screen: 'title', help: false, stake: {}, names: ['', '', '', ''], arrived: false, menu: false }, hideT = 0;
 
-  var L = window.LockIn, Art = window.Art;
-  var E = L.makeEngine(window.LOCKIN_QUESTIONS);
-  var C = L.CONFIG, SEATS = L.SEATS;
-  var SAVE_KEY = 'lockin-v1';
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* ---- building blocks ---- */
+  const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'on') Object.assign(e, v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
+  /* o: go = the main button, off = why it can't be used, small = second line, on = toggled */
+  const btn = (label, run, o = {}) => el('button', { type: 'button', class: [o.go && 'go', o.sonny && 'sonny', o.class].filter(Boolean).join(' ') || null, disabled: !!o.off, 'aria-pressed': o.on == null ? null : String(!!o.on), 'aria-label': o.aria, id: o.id, on: { onclick: run } }, label, o.small ? el('small', {}, o.small) : null);
+  const who = (p, title, row) => el('div', { class: 'who', role: 'group', 'aria-label': name(p) }, el('div', { class: 'whoTop' }, el('span', { class: 'hand' }, Scene.plain(name(p))), title), el('div', { class: 'row' }, row));
+  const name = p => G.players[p].name, many = (n, w = 'marble') => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  const kidOwner = kid => G.players.findIndex(p => p.kids.includes(kid));
 
-  var game = null;
-  var past = [];
-  var ui = { amt: 1, armed: null, error: '', splash: true };
-  var shown = {}; // marble counts currently drawn on each seat, for count-up
-
-  // ---------- small helpers ----------
-
-  function $(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+  /* ---- playing a move ---- */
+  const NO_UNDO = ['reveal', 'lockSteal', 'lockCount', 'arrive', 'nextQuestion', 'category'];
+  function act(type, o = {}) {
+    let n; try { n = E.reduce(G, { type, ...o }); } catch (e) { console.warn(e.message); return; }
+    if (NO_UNDO.includes(type)) past = []; else { past.push(G); if (past.length > 30) past.shift(); }
+    G = n; ui.help = false;
+    if (type === 'claim' && G.turn.step === 'bet') hide(1.6); else if (type === 'reveal') hide(1.7); else if (type !== 'answer') unhide();
+    if (['bid', 'side', 'steal', 'guess', 'paint', 'decorate'].includes(type)) Sound.play(type === 'bid' ? 'bid' : 'tap');
+    if (type === 'category') { const m = store.get(SEEN) || { q: {}, g: {} }; m.g[o.g] = (m.g[o.g] || 0) + 1; store.set(SEEN, m); }
+    if (type === 'reveal' || (type === 'pass' && G.turn.nobody)) { const m = store.get(SEEN) || { q: {}, g: {} }; m.q[G.turn.q] = (m.q[G.turn.q] || 0) + 1; store.set(SEEN, m); }
+    store.set(SAVE, G); Scene.show(G, G.ev); render();
   }
-  function P(id) { return game.players[id]; }
-  function seatOf(id) { return SEATS[P(id).seat]; }
-  function name(id) { return esc(P(id).name); }
-  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
-  function shapeOf(id, size, ghost) { var s = seatOf(id); return Art.shape(s.shape, s.color, size, { ghost: ghost }); }
-  function key(k) { return '<span class="k">' + esc(k) + '</span>'; }
-  function tierName(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-  function letter(i) { return 'ABCD'.charAt(i); }
+  const next = () => act('next');
+  const hide = s => { if (Scene.calm) return; $('card').classList.add('away'); clearTimeout(hideT); hideT = setTimeout(unhide, s * 1000); };
+  const unhide = () => { clearTimeout(hideT); $('card').classList.remove('away'); };
+  const undo = () => { if (!past.length) return; G = past.pop(); store.set(SAVE, G); unhide(); Scene.show(G); render(); };
+  function begin(names) { const m = store.get(SEEN) || { q: {}, g: {} }; G = E.newGame({ names, seed: Date.now() % 2147483647, seen: m.q, played: m.g }); past = []; ui.stake = {}; ui.arrived = false; ui.screen = 'game'; store.set(SAVE, G); Scene.show(G); render(); }
 
-  function toast(msg) {
-    var t = $('toast');
-    t.textContent = msg;
-    t.hidden = false;
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(function () { t.hidden = true; }, 2600);
-  }
-
-  // ---------- state, undo, save ----------
-
-  function dispatch(action) {
-    var prev = game;
-    try {
-      game = E.reduce(game, action);
-    } catch (err) {
-      if (err.rule) { toast(err.message); return; }
-      throw err;
-    }
-    past.push(prev);
-    if (past.length > 300) past.shift();
-    ui.armed = null;
-    if (prev.phase !== game.phase) ui.amt = 1;
-    save();
-    saveSeen();
-    render();
-    flows(prev, game, action);
-  }
-
-  function undo() {
-    if (!past.length) { toast('Nothing to undo.'); return; }
-    game = past.pop();
-    ui.armed = null;
-    save();
-    render();
-    toast('Undone.');
-  }
-
-  function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game: game, past: past.slice(-60) })); } catch (e) { /* private mode */ }
-  }
-  function loadSaved() {
-    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
-  }
-  // Questions already played on this device, so a new game starts with fresh ones.
-  var SEEN_KEY = 'lockin-seen';
-  function loadSeen() {
-    try { var v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-  }
-  function saveSeen() {
-    if (!game) return;
-    var seen = loadSeen();
-    game.usedQ.forEach(function (id) { if (seen.indexOf(id) === -1) seen.push(id); });
-    // Keep the most recent 60 so old questions come back once the set runs low.
-    try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-60))); } catch (e) { /* ignore */ }
-  }
-
-  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
-
-  function startGame(names) {
-    try {
-      game = E.start(names, (Math.random() * 4294967296) >>> 0, loadSeen());
-    } catch (err) {
-      if (err.rule) { ui.error = err.message; render(); return; }
-      throw err;
-    }
-    past = [];
-    shown = {};
-    ui.error = '';
-    save();
-    render();
-  }
-
-  function quitToSetup() {
-    var names = game ? game.players.map(function (p) { return p.name; }) : [];
-    game = null; past = []; shown = {};
-    clearSave();
-    ui.prefill = names;
-    closeOverlay();
-    render();
-  }
-
-  // ---------- controls: one list drives buttons, keys and the key strip ----------
-
-  // Each control: { k: key, label, sub, run, cls, off }
-  function controls() {
-    if (!game) return [];
-    var g = game, t = g.turn, out = [];
-    var go = function () { dispatch({ type: 'continue' }); };
-    switch (g.phase) {
-      case 'title':
-        out.push({ k: 'Enter', label: 'Start the show', run: go, cls: 'go' });
-        out.push({ k: 'K', label: 'Skip the story', run: function () { dispatch({ type: 'skipStory' }); } });
-        break;
-      case 'host': case 'map':
-        out.push({ k: 'Enter', label: 'Next', run: go, cls: 'go' });
-        out.push({ k: 'K', label: 'Skip the story', run: function () { dispatch({ type: 'skipStory' }); } });
-        break;
-      case 'place':
-        out.push({ k: 'Enter', label: g.set === 0 ? 'Open the board' : 'Back to the board', run: go, cls: 'go' });
-        break;
-      case 'board': {
-        g.board.cats.forEach(function (c, i) {
-          out.push({ k: String(i + 1), label: c, hidden: true, run: function () { ui.armed = c; render(); } });
-        });
-        C.tiers.forEach(function (tier) {
-          out.push({ k: tier.charAt(0).toUpperCase(), label: tierName(tier), hidden: true, run: function () {
-            if (!ui.armed) { toast('Pick a category first: 1 to ' + g.board.cats.length + '.'); return; }
-            dispatch({ type: 'pickTile', category: ui.armed, tier: tier });
-          } });
-        });
-        var hk = ['H', 'J', 'G'], hi = 0;
-        if (t.haunt === null && E.openTiers(g, 'triple')) {
-          E.ghosts(g).forEach(function (id) {
-            if (P(id).hauntedSet === g.set || hi >= hk.length) return;
-            out.push({ k: hk[hi++], label: P(id).name + ' haunts ' + P(t.answerer).name,
-              sub: P(t.answerer).name + ' must take a Triple', run: function () { dispatch({ type: 'haunt', ghost: id }); } });
-          });
-        }
-        break;
-      }
-      case 'claim': {
-        var opts = E.claimOptions(g);
-        var seen = {};
-        opts.forEach(function (o, i) {
-          var oc = E.outcome(g, 'claim', o.amount);
-          var dupe = seen[o.amount]; seen[o.amount] = true;
-          out.push({ k: String(i + 1), label: o.key === 'all' ? 'All in ' + o.amount : o.key === 'half' ? 'Half: ' + o.amount : 'Claim ' + o.amount,
-            sub: 'win ' + oc.win + ', lose ' + oc.lose, off: dupe, cls: 'big',
-            run: function () { dispatch({ type: 'claim', amount: o.amount }); } });
-        });
-        out.push({ k: 'F', label: 'Fold', sub: 'lose ' + Math.min(C.foldCost, P(t.answerer).marbles), cls: 'big',
-          run: function () { dispatch({ type: 'fold' }); } });
-        out.push({ k: 'R', label: '↻ New question', swap: true, cls: 'swap', run: function () { dispatch({ type: 'swapQuestion' }); } });
-        break;
-      }
-      case 'bets': {
-        var who = t.bettors[t.idx], ghost = P(who).ghost;
-        if (ghost) {
-          out.push({ k: 'B', label: 'Back ' + P(t.answerer).name, sub: 'free: right call takes 10 off the revive', cls: 'big wide', run: function () { dispatch({ type: 'bet', move: 'back' }); } });
-          out.push({ k: 'D', label: 'Doubt ' + P(t.answerer).name, sub: 'free: right call takes 10 off the revive', cls: 'big wide', run: function () { dispatch({ type: 'bet', move: 'doubt' }); } });
-          out.push({ k: 'P', label: 'Pass', sub: 'sit this one out', cls: 'big', run: function () { dispatch({ type: 'bet', move: 'pass' }); } });
-          break;
-        }
-        var backs = E.betOptions(g, who, 'back');
-        ['5', '10', 'Half', 'Max'].forEach(function (lbl, i) {
-          var shownAmt = i >= 2 && backs[i] ? lbl + ': ' + backs[i].amount : lbl;
-          out.push({ k: String(i + 1), label: shownAmt, amount: true, picked: ui.amt === i, run: function () { ui.amt = i; render(); } });
-        });
-        ['back', 'doubt'].forEach(function (mv) {
-          var o = E.betOptions(g, who, mv)[ui.amt];
-          if (!o) {
-            out.push({ k: mv === 'back' ? 'B' : 'D', label: mv === 'back' ? 'Back' : 'Doubt', sub: 'not enough marbles', off: true, cls: 'big wide' });
-            return;
-          }
-          var oc = E.outcome(g, mv, o.amount);
-          out.push({ k: mv === 'back' ? 'B' : 'D', label: (mv === 'back' ? 'Back ' : 'Doubt ') + o.amount,
-            sub: 'win ' + oc.win + ', lose ' + oc.lose, cls: 'big wide',
-            run: function () { dispatch({ type: 'bet', move: mv, amount: o.amount }); } });
-        });
-        out.push({ k: 'P', label: 'Pass', sub: 'nothing changes', cls: 'big', run: function () { dispatch({ type: 'bet', move: 'pass' }); } });
-        break;
-      }
-      case 'answer':
-        [0, 1, 2, 3].forEach(function (i) {
-          out.push({ k: letter(i), label: letter(i), hidden: true, run: function () { dispatch({ type: 'lockAnswer', option: i }); } });
-        });
-        break;
-      case 'press': {
-        var hold = E.outcome(g, 'claim', t.stake);
-        var dt = E.doubtTotal(g);
-        out.push({ k: 'D', label: 'Double down', sub: 'win ' + (hold.win * 2) + ', lose ' + (hold.lose * 2) + (dt ? '. Doubts double too' : ''), cls: 'big wide',
-          run: function () { dispatch({ type: 'press', press: true }); } });
-        out.push({ k: 'H', label: 'Hold', sub: 'win ' + hold.win + ', lose ' + hold.lose, cls: 'big wide',
-          run: function () { dispatch({ type: 'press', press: false }); } });
-        break;
-      }
-      case 'steal': {
-        var n = Object.keys(t.steal.picks).length;
-        out.push({ k: 'Enter', label: 'Reveal the answer', sub: n ? n + ' stealing' : 'nobody is stealing', cls: 'go big',
-          run: function () { dispatch({ type: 'stealLock' }); } });
-        break;
-      }
-      case 'reveal':
-        out.push({ k: 'Enter', label: 'Next turn', run: go, cls: 'go' });
-        break;
-      case 'show':
-        if (g.show.solved === null) {
-          if (!g.show.revealed) out.push({ k: 'R', label: 'Show the answer', run: function () { dispatch({ type: 'showReveal' }); } });
-          out.push({ k: 'Y', label: 'We got it', sub: 'everyone alive wins ' + C.showPrize + ', +' + C.stars.showSolved + ' Gold Stars', cls: 'big wide',
-            run: function () { dispatch({ type: 'showResult', solved: true }); } });
-          out.push({ k: 'N', label: 'Missed it', sub: 'no prize', cls: 'big', run: function () { dispatch({ type: 'showResult', solved: false }); } });
-        } else {
-          out.push({ k: 'Enter', label: 'Back to the board', run: go, cls: 'go' });
-        }
-        break;
-      case 'checkpoint':
-        out.push({ k: 'Enter', label: g.checkpoint.waiting.length ? 'Decide on revives' : 'On to the next stop', run: go, cls: 'go' });
-        break;
-      case 'revive': {
-        var r = g.revive, gid = r.current, gn = P(gid).name;
-        if (r.result !== null) {
-          out.push({ k: 'Enter', label: 'Continue', run: go, cls: 'go' });
-        } else if (r.mode === 'rebus') {
-          if (!r.revealed) out.push({ k: 'R', label: 'Show the answer', run: function () { dispatch({ type: 'showReveal' }); } });
-          out.push({ k: 'Y', label: 'We got it', sub: gn + ' comes back', cls: 'big wide', run: function () { dispatch({ type: 'reviveResult', solved: true }); } });
-          out.push({ k: 'N', label: 'Missed it', sub: gn + ' stays a ghost', cls: 'big', run: function () { dispatch({ type: 'reviveResult', solved: false }); } });
-        } else {
-          var cost = E.reviveCost(g, gid), share = E.reviveShare(g, gid);
-          var can = cost === 0 || E.canChipIn(g, gid);
-          out.push({ k: 'C', label: cost === 0 ? 'Bring ' + gn + ' back free' : 'Everyone chips in ' + share,
-            sub: can ? gn + ' comes back with at least ' + C.reviveFloor : 'not everyone has ' + share + ' to spare',
-            off: !can, cls: 'big wide', run: function () { dispatch({ type: 'reviveChipIn' }); } });
-          out.push({ k: 'R', label: 'Try the free rebus', sub: 'solve it and ' + gn + ' is back', cls: 'big wide',
-            run: function () { dispatch({ type: 'reviveRebus' }); } });
-          out.push({ k: 'L', label: 'Leave ' + gn + ' a ghost', sub: 'decide again next checkpoint', cls: 'big',
-            run: function () { dispatch({ type: 'reviveSkip' }); } });
-        }
-        break;
-      }
-      case 'finale':
-        out.push({ k: 'Enter', label: 'See who got home', run: go, cls: 'go' });
-        break;
-      case 'results':
-        out.push({ k: 'N', label: 'Play again, same cast', cls: 'go', run: function () {
-          startGame(game.players.map(function (p) { return p.name; }));
-        } });
-        out.push({ k: 'Q', label: 'New cast', run: quitToSetup });
-        break;
-    }
-    return out;
-  }
-
-  function button(c, extra) {
-    return '<button type="button" class="btn ' + (c.cls || '') + (c.picked ? ' picked' : '') + ' ' + (extra || '') + '" data-k="' + esc(c.k) + '"' +
-      (c.off ? ' disabled' : '') + '>' +
-      '<span class="main">' + esc(c.label) + '</span>' +
-      (c.sub ? '<span class="sub">' + esc(c.sub) + '</span>' : '') +
-      '<span class="k">' + esc(c.k) + '</span></button>';
-  }
-  function buttons(list) { return list.map(function (c) { return button(c); }).join(''); }
-
-  // ---------- banner: who + what + the table rule ----------
-
-  function bannerParts() {
-    var g = game, t = g.turn;
-    switch (g.phase) {
-      case 'title': return { what: 'Lights, camera…', rule: 'Start the show when you’re ready. K skips the story.' };
-      case 'host': return { what: 'Mr. Pickles has a word', rule: 'Short and skippable.' };
-      case 'map': return { what: 'Captain Scroll has the route', rule: 'Three stops, then home.' };
-      case 'place': return { what: 'Stop ' + (g.set + 1) + ': ' + g.places[g.set], rule: 'Fewest marbles at the end of a stop becomes a ghost.' };
-      case 'board': return { who: t.answerer, what: 'Pick a tile',
-        rule: t.haunt !== null ? P(t.haunt).name + ' is haunting you: Triple tiles only.' : 'Call it out, like “Gaming, Triple!”' };
-      case 'claim': return { who: t.answerer, what: 'Claim it or fold', rule: 'Bet that you know it. Don’t say the answer yet.' };
-      case 'bets': {
-        var b = t.bettors[t.idx];
-        return { who: b, ghost: P(b).ghost, what: P(b).ghost ? 'Back or Doubt ' + P(t.answerer).name + ', free' : 'Back, Doubt or Pass on ' + P(t.answerer).name,
-          rule: 'Talk all you like. Nobody names an option.' };
-      }
-      case 'answer': return { who: t.answerer, what: 'Say your answer out loud', rule: 'Driver: lock it in with A, B, C or D.' };
-      case 'press': return { who: t.answerer, what: 'Double down or hold?', rule: 'Doubling down doubles your bet and every Doubt. Backs stay the same.' };
-      case 'steal': return { what: 'Steal! Who knows the real answer?', rule: 'Everyone else: tap one of the other answers, or pass. Joining costs ' + C.stealJoin + ', ghosts join free.' };
-      case 'reveal':
-        if (t.folded) return { what: P(t.answerer).name + ' folds', rule: 'Marbles are paid. Next turn when you’re ready.' };
-        if (t.right) return { what: 'Right! ' + P(t.answerer).name + ' knew it', rule: 'Marbles are paid. Next turn when you’re ready.' };
-        if (t.steal && (t.steal.winners.length || t.steal.revived.length)) return { what: 'Stolen!', rule: 'Marbles are paid. Next turn when you’re ready.' };
-        return { what: 'Wrong! ' + P(t.answerer).name + ' missed', rule: 'Marbles are paid. Next turn when you’re ready.' };
-      case 'show': return { what: 'Show round: everyone shout it out', rule: 'Spectators too. The first answer the group agrees on counts.' };
-      case 'checkpoint': return { what: 'Checkpoint: ' + g.places[g.set] + ' done', rule: 'Fewest marbles turns into a ghost.' };
-      case 'revive': {
-        var r = g.revive;
-        return { who: r.current, ghost: true, what: r.mode === 'rebus' ? 'Solve it to bring ' + P(r.current).name + ' back' : 'Bring ' + P(r.current).name + ' back?',
-          rule: r.mode === 'rebus' ? 'Everyone can shout. Driver marks it.' : 'The living decide together.' };
-      }
-      case 'finale': return { what: 'The finale', rule: 'Ratings decide if it airs.' };
-      case 'results': return { what: 'End of the episode', rule: 'N plays again with the same cast.' };
-    }
-    return { what: '' };
-  }
-
-  function renderBanner() {
-    var b = $('banner');
-    if (!game) { b.innerHTML = '<div class="call"><div class="call-text"><div class="call-what">Are We Home Yet?</div><div class="call-rule">Who’s on the show? Add 2 to 4 players.</div></div></div>'; return; }
-    var parts = bannerParts();
-    var who = '';
-    if (parts.who !== undefined) {
-      who = '<span class="who' + (parts.ghost ? ' ghost' : '') + '" style="--seat:' + seatOf(parts.who).color + '">' +
-        shapeOf(parts.who, 32, parts.ghost) + name(parts.who) + '</span>';
-    }
-    var g = game;
-    var pct = Math.min(100, (g.stars / g.starsTarget) * 100);
-    var gain = '';
-    var since = g.turn ? g.turn.logFrom : (g.lastTurn && g.phase === 'reveal' ? g.lastTurn.logFrom : null);
-    if (g.phase === 'reveal' && g.turn) since = g.turn.logFrom;
-    if (since !== null && since !== undefined) {
-      var recent = g.starLog.slice(since);
-      var sum = recent.reduce(function (a, x) { return a + x.n; }, 0);
-      if (recent.length) gain = signed(sum) + ' this turn: ' + recent.map(function (x) { return x.why; }).join(', ');
-    }
-    b.innerHTML =
-      '<div class="call">' + who + '<div class="call-text"><div class="call-what">' + esc(parts.what) + '</div>' +
-      '<div class="call-rule">' + esc(parts.rule || '') + '</div></div></div>' +
-      '<div class="meter">' +
-      '<div class="stars">' + Art.star(28) + '<span><b>' + g.stars + '</b> ' + (g.stars >= g.starsTarget ? 'Gold Stars: enough to air the finale' : 'of ' + g.starsTarget + ' Gold Stars to air the finale') + '</span></div>' +
-      '<div class="stars-bar" role="meter" aria-valuemin="0" aria-valuemax="' + g.starsTarget + '" aria-valuenow="' + g.stars + '" aria-label="Gold Stars"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="stars-gain">' + esc(gain) + '</div>' +
-      Art.route(g.places, g.home, routeAt()) +
-      '</div>';
-  }
-
-  function routeAt() {
-    var g = game;
-    if (g.phase === 'finale' || g.phase === 'results') return g.places.length;
-    if (['title', 'host', 'map'].indexOf(g.phase) !== -1) return -1;
-    return g.set;
-  }
-
-  // ---------- seats ----------
-
-  function moveLine(id) {
-    var g = game, t = g.turn, p = P(id);
-    if (!t) return '';
-    if (id === t.answerer) {
-      if (g.phase === 'board') return 'picking a tile';
-      if (t.folded) return 'folded';
-      if (t.stake) return 'claims ' + t.stake + (t.pressed ? ', doubled down' : '');
-      return 'deciding';
-    }
-    if (g.phase === 'steal' && t.steal && t.steal.picks[id] !== undefined) return 'steals with ' + letter(t.steal.picks[id]);
-    var b = t.bets[id];
-    if (b) {
-      if (b.move === 'pass') return 'passes';
-      var verb = b.move === 'back' ? 'backs' : 'doubts';
-      return b.ghost ? verb + ' (free)' : verb + ' ' + (b.move === 'doubt' && t.pressed ? b.amount * 2 : b.amount);
-    }
-    if (g.phase === 'bets' && t.bettors[t.idx] === id) return 'deciding';
-    if (g.phase === 'bets' && t.bettors.indexOf(id) > t.idx) return 'up soon';
-    return p.ghost ? '' : '';
-  }
-
-  function actingId() {
-    var g = game, t = g.turn;
-    if (!t) return g.phase === 'revive' ? g.revive.current : null;
-    if (g.phase === 'bets') return t.bettors[t.idx];
-    if (['board', 'claim', 'answer', 'press'].indexOf(g.phase) !== -1) return t.answerer;
-    return null;
-  }
-
-  // What a player has in hand right now: stakes already rolled into the jar leave the seat.
-  function inHand(id) {
-    var held = P(id).marbles;
-    stakes().forEach(function (st) { if (st.id === id && !st.paid) held -= st.amount; });
-    return Math.max(0, held);
-  }
-
-  // One marble icon per 10, up to 20; marbles on the table show as empty outlines.
-  function bag(id) {
-    var p = P(id), col = seatOf(id).color;
-    var have = Math.ceil(inHand(id) / 10), out = Math.ceil((p.marbles - inHand(id)) / 10);
-    var total = Math.min(20, have + out);
-    have = Math.min(have, total);
-    var html = '';
-    for (var i = 0; i < total; i++) html += i < have ? Art.marble(col) : '<i class="mb out"></i>';
-    return html;
-  }
-
-  function renderSeats() {
-    var el = $('seats');
-    if (!game) { el.innerHTML = ''; return; }
-    var g = game, acting = actingId();
-    el.style.setProperty('--n', g.order.length);
-    el.innerHTML = g.order.map(function (id) {
-      var p = P(id), s = seatOf(id), held = inHand(id);
-      var gain = g.phase === 'reveal' && g.turn && g.turn.deltas[id] ? '<span class="gain">' + signed(g.turn.deltas[id]) + '</span>' : '';
-      var tag = p.ghost ? '<div class="tagline">Ghost: revive costs ' + E.reviveCost(g, id) + '</div>' : '<div class="move">' + esc(moveLine(id)) + '</div>';
-      return '<div class="seat' + (id === acting ? ' acting' : '') + (p.ghost ? ' ghost' : '') + '" data-seat="' + id + '" style="--seat:' + s.color + '">' +
-        shapeOf(id, 40, p.ghost) +
-        '<div><div class="nm">' + name(id) + '</div>' + tag + '</div>' +
-        '<div class="count" data-count="' + id + '" aria-label="' + held + ' marbles">' + (shown[id] !== undefined ? shown[id] : held) + '</div>' +
-        '<div class="bag" aria-hidden="true">' + bag(id) + '</div>' + gain +
-        '</div>';
-    }).join('');
-    g.order.forEach(function (id) {
-      var from = shown[id] !== undefined ? shown[id] : inHand(id);
-      countTo(id, from, inHand(id));
-    });
-  }
-
-  function countTo(id, from, to) {
-    shown[id] = to;
-    if (from === to) return;
-    var el = document.querySelector('[data-count="' + id + '"]');
-    if (!el) return;
-    if (reduceMotion) { el.firstChild.nodeValue = to; return; }
-    var t0 = null, delay = 350, dur = 650;
-    function step(ts) {
-      if (t0 === null) t0 = ts;
-      var k = Math.min(1, Math.max(0, (ts - t0 - delay) / dur));
-      if (el.firstChild) el.firstChild.nodeValue = Math.round(from + (to - from) * k);
-      if (k < 1) requestAnimationFrame(step);
-    }
-    el.firstChild.nodeValue = from;
-    requestAnimationFrame(step);
-  }
-
-  // ---------- the jar: stakes on the table, as marbles in each player's colour ----------
-
-  function stakes() {
-    var g = game, t = g.turn, out = [];
-    if (t && g.phase === 'steal') {
-      if (t.steal.pot) out.push({ id: t.answerer, amount: t.steal.pot, paid: true });
-      Object.keys(t.steal.picks).forEach(function (k) { if (!P(+k).ghost) out.push({ id: +k, amount: C.stealJoin }); });
-      return out;
-    }
-    if (!t || ['bets', 'answer', 'press'].indexOf(g.phase) === -1) return out;
-    if (t.stake) out.push({ id: t.answerer, amount: t.stake * (t.pressed ? 2 : 1) });
-    Object.keys(t.bets).forEach(function (k) {
-      var b = t.bets[k];
-      if (!b.ghost && b.amount) out.push({ id: +k, amount: b.amount });
-    });
-    return out;
-  }
-
-  function marbleCount(amount) { return Math.max(1, Math.min(14, Math.ceil(amount / 5))); }
-
-  function renderJar() {
-    var el = $('jar');
-    if (!game) { el.innerHTML = ''; return; }
-    var list = stakes(), total = 0, balls = [];
-    list.forEach(function (s) {
-      total += s.amount;
-      for (var i = 0; i < marbleCount(s.amount); i++) balls.push(seatOf(s.id).color);
-    });
-    // Pack from the bottom: 6 a row, odd rows nudged half a ball.
-    var pile = balls.map(function (c, i) {
-      var row = Math.floor(i / 6), col = i % 6;
-      var x = 0.35 + col * 1.6 + (row % 2 ? 0.8 : 0) + ((i * 37) % 7) / 20;
-      var y = 0.2 + row * 1.32;
-      return '<span class="m" style="--c:' + c + ';left:' + Math.min(x, 9.2) + 'rem;bottom:' + y + 'rem"></span>';
-    }).join('');
-    el.innerHTML =
-      '<div class="jar-total">' + total + '</div>' +
-      '<div class="jar-label">' + (game.phase === 'steal' ? 'steal pot' : total ? 'on the table' : 'bets roll in here') + '</div>' +
-      '<div class="jar-lip"></div><div class="jar-glass" id="jar-glass"><div class="pile">' + pile + '</div></div>';
-  }
-
-  // ---------- marble flights ----------
-
-  function center(el) {
-    var r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }
-  function seatEl(id) { return document.querySelector('.seat[data-seat="' + id + '"]'); }
-  function jarEl() { return $('jar-glass') || $('banner'); }
-
-  function fly(fromEl, toEl, amount, color, wait) {
-    if (reduceMotion || !fromEl || !toEl || amount <= 0) return;
-    var a = center(fromEl), b = center(toEl);
-    var n = marbleCount(amount);
-    var size = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
-    for (var i = 0; i < n; i++) {
-      (function (i) {
-        var m = document.createElement('div');
-        m.className = 'marble';
-        m.style.setProperty('--c', color);
-        $('fx').appendChild(m);
-        var jx = (Math.random() - 0.5) * 60, jy = (Math.random() - 0.5) * 24;
-        var lift = 140 + Math.random() * 90;
-        var frames = [];
-        for (var s = 0; s <= 12; s++) {
-          var k = s / 12;
-          var x = a.x + (b.x + jx - a.x) * k;
-          var y = a.y + (b.y + jy - a.y) * k - lift * 4 * k * (1 - k);
-          frames.push({ transform: 'translate(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px)', offset: k * 0.82 });
-        }
-        var ex = b.x + jx - size / 2, ey = b.y + jy - size / 2;
-        frames.push({ transform: 'translate(' + ex + 'px,' + (ey - 18) + 'px)', offset: 0.9 });
-        frames.push({ transform: 'translate(' + ex + 'px,' + ey + 'px)', offset: 0.96, opacity: 1 });
-        frames.push({ transform: 'translate(' + ex + 'px,' + ey + 'px)', offset: 1, opacity: 0 });
-        var anim = m.animate(frames, { duration: 820, delay: (wait || 0) + i * 55, easing: 'linear', fill: 'both' });
-        anim.onfinish = function () { m.remove(); };
-      })(i);
-    }
-  }
-
-  function winnersOf(t) {
-    return Object.keys(t.deltas).filter(function (k) { return t.deltas[k] > 0; })
-      .map(function (k) { return { id: +k, amount: t.deltas[k] }; });
-  }
-
-  // ---------- celebrations: big word, confetti, +N over each winner, sound ----------
-
-  function celebrate(word, wins, quiet) {
-    sfx(quiet ? 'coins' : 'win');
-    wins.forEach(function (w, i) {
-      var seat = seatEl(w.id);
-      if (!seat) return;
-      seat.classList.remove('win'); void seat.offsetWidth; seat.classList.add('win');
-      setTimeout(function () { seat.classList.remove('win'); }, 1800);
-      var r = seat.getBoundingClientRect();
-      var plus = document.createElement('div');
-      plus.className = 'plus';
-      plus.style.left = (r.left + r.width / 2) + 'px';
-      plus.style.top = r.top + 'px';
-      plus.style.setProperty('--c', seatOf(w.id).color);
-      plus.textContent = w.label || '+' + w.amount;
-      plus.style.animationDelay = (200 + i * 120) + 'ms';
-      $('fx').appendChild(plus);
-      setTimeout(function () { plus.remove(); }, 2600);
-    });
-    if (quiet || reduceMotion) return;
-    var big = document.createElement('div');
-    big.className = 'burst';
-    big.innerHTML = '<div class="rays"></div><div class="word">' + esc(word) + '</div>';
-    $('fx').appendChild(big);
-    setTimeout(function () { big.remove(); }, 1700);
-    var cols = ['#FF5D73', '#FFD23F', '#58B6F0', '#2FA35B', '#9A55D6', '#fff'];
-    var W = innerWidth, H = innerHeight;
-    for (var i = 0; i < 70; i++) {
-      var c = document.createElement('div');
-      c.className = 'confetti';
-      c.style.background = cols[i % cols.length];
-      $('fx').appendChild(c);
-      var x0 = W / 2 + (Math.random() - 0.5) * 120, y0 = H * 0.42;
-      var ang = Math.random() * Math.PI * 2, sp = 200 + Math.random() * 420;
-      var x1 = x0 + Math.cos(ang) * sp, y1 = y0 + Math.sin(ang) * sp * 0.6 - 120;
-      var anim = c.animate([
-        { transform: 'translate(' + x0 + 'px,' + y0 + 'px) rotate(0deg)', opacity: 1 },
-        { transform: 'translate(' + x1 + 'px,' + y1 + 'px) rotate(' + (Math.random() * 540) + 'deg)', opacity: 1, offset: 0.45 },
-        { transform: 'translate(' + (x1 + (Math.random() - 0.5) * 80) + 'px,' + (H + 40) + 'px) rotate(' + (Math.random() * 900) + 'deg)', opacity: 0.9 }
-      ], { duration: 1600 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' });
-      anim.onfinish = (function (el) { return function () { el.remove(); }; })(c);
-    }
-  }
-
-  // Tiny synth: no audio files. M mutes.
-  var audio = null;
-  var muted = false;
-  try { muted = localStorage.getItem('lockin-muted') === '1'; } catch (e) { /* ignore */ }
-  function tone(f, at, dur, type, vol) {
-    var a = audio, o = a.createOscillator(), gn = a.createGain();
-    o.type = type || 'square';
-    o.frequency.setValueAtTime(f, a.currentTime + at);
-    gn.gain.setValueAtTime(0.0001, a.currentTime + at);
-    gn.gain.exponentialRampToValueAtTime(vol || 0.08, a.currentTime + at + 0.01);
-    gn.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + dur);
-    o.connect(gn); gn.connect(a.destination);
-    o.start(a.currentTime + at); o.stop(a.currentTime + at + dur + 0.02);
-  }
-  function sfx(kind) {
-    if (muted) return;
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
-    } catch (e) { return; }
-    if (kind === 'win') {
-      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.09, 0.22); });
-      tone(1319, 0.38, 0.5, 'triangle', 0.1);
-      for (var i = 0; i < 8; i++) tone(1800 + Math.random() * 1200, 0.5 + i * 0.06, 0.05, 'sine', 0.05);
-    } else if (kind === 'coins') {
-      for (var j = 0; j < 6; j++) tone(1600 + Math.random() * 1400, 0.15 + j * 0.06, 0.05, 'sine', 0.05);
-    } else if (kind === 'steal') {
-      tone(220, 0, 0.12, 'sawtooth', 0.06); tone(330, 0.1, 0.12, 'sawtooth', 0.06); tone(880, 0.2, 0.3, 'square', 0.07);
-    } else if (kind === 'wrong') {
-      tone(330, 0, 0.18, 'triangle', 0.09); tone(247, 0.18, 0.35, 'triangle', 0.09);
-    } else if (kind === 'tick') {
-      tone(1200, 0, 0.04, 'square', 0.04);
-    }
-  }
-  function toggleMute() {
-    muted = !muted;
-    try { localStorage.setItem('lockin-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
-    toast(muted ? 'Sound off. M turns it back on.' : 'Sound on.');
-  }
-
-  // Bets roll into the jar; payouts spill out to the winners; folds go to the host.
-  function flows(prev, next, action) {
-    var t = next.turn;
-    function color(id) { return SEATS[next.players[id].seat].color; }
-    switch (action.type) {
-      case 'claim': fly(seatEl(t.answerer), jarEl(), t.stake, color(t.answerer)); break;
-      case 'bet': {
-        var who = prev.turn.bettors[prev.turn.idx];
-        var b = t.bets[who];
-        if (b && !b.ghost && b.amount) fly(seatEl(who), jarEl(), b.amount, color(who));
-        break;
-      }
-      case 'fold': fly(seatEl(t.answerer), $('banner'), C.foldCost, color(t.answerer)); break;
-      case 'lockAnswer': case 'press':
-        if (next.phase === 'steal') { sfx('steal'); break; }
-        if (next.phase !== 'reveal') break;
-        Object.keys(t.deltas).forEach(function (k) {
-          if (t.deltas[k] > 0) fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(+k), t.deltas[k], color(+k), 150);
-        });
-        var wins = winnersOf(t);
-        if (t.right) celebrate('Right!', wins);
-        else if (wins.length) celebrate('Paid!', wins, true);
-        else sfx('wrong');
-        break;
-      case 'stealPick': sfx('tick'); break;
-      case 'stealLock': {
-        var s = t.steal, payees = s.winners.map(function (id) { return { id: id, amount: s.share }; });
-        payees.forEach(function (w) { fly($('jar').querySelector('.jar-total') || $('jar'), seatEl(w.id), w.amount, color(w.id), 150); });
-        s.revived.forEach(function (id) { payees.push({ id: id, label: 'Back!' }); });
-        if (payees.length) celebrate('Stolen!', payees);
-        else sfx('wrong');
-        break;
-      }
-      case 'showResult':
-        if (action.solved) E.living(next).forEach(function (id) { fly($('banner'), seatEl(id), C.showPrize, color(id)); });
-        break;
-      case 'reviveChipIn': {
-        var gid = prev.revive.current;
-        E.living(prev).forEach(function (id) { fly(seatEl(id), seatEl(gid), next.revive.paid || 5, color(id)); });
-        break;
-      }
-    }
-  }
-
-  // ---------- stage ----------
-
-  function questionBlock(opts) {
-    var t = game.turn, q = E.question(t.qid);
-    var mult = C.payout[t.tier];
-    var win = t.stake ? ': win ' + t.stake * mult * (t.pressed ? 2 : 1) : ', pays ×' + mult;
-    var html = '<section class="card q' + (opts.small ? ' small' : '') + '">' +
-      '<div class="q-head"><span class="q-tag t-' + t.tier + '">' + esc(tierName(t.tier)) + esc(win) + '</span><span class="quiet">' + esc(t.cat) + '</span>' + (opts.extra || '') + '</div>' +
-      '<div class="q-text">' + esc(q.question) + '</div><div class="opts">';
-    q.options.forEach(function (o, i) {
-      var cls = 'opt';
-      if (opts.reveal) {
-        if (i === q.answer) cls += ' answer';
-        else if (i === t.option) cls += ' miss';
-      } else if (opts.steal && i === t.option) cls += ' miss';
-      else if (t.option === i) cls += ' locked';
-      var tag = opts.pick ? 'button type="button" data-k="' + letter(i) + '"' : 'div';
-      html += '<' + tag + ' class="' + cls + '"><span class="letter"><span>' + letter(i) + '</span></span>' + esc(o) + '</' + tag.split(' ')[0] + '>';
-    });
-    return html + '</div></section>';
-  }
-
-  function decidePanel(title, list, note) {
-    return '<section class="card decide"><div class="decide-head"><h2>' + title + '</h2>' + (note || '') + '</div>' +
-      '<div class="row">' + buttons(list) + '</div></section>';
-  }
-
-  function stageBoard() {
-    var g = game, t = g.turn;
-    var unlocked = g.board.unlocked ? g.board.unlocked.to : null;
-    var html = '<div class="board">';
-    g.board.cats.forEach(function (c, i) {
-      html += '<div class="cat' + (ui.armed === c ? ' armed' : '') + (c === unlocked ? ' new' : '') + '">' +
-        '<div class="cat-name">' + key(String(i + 1)) + esc(c) + '</div>';
-      C.tiers.forEach(function (tier) {
-        var open = E.tileOpen(g, c, tier);
-        var locked = open && t.haunt !== null && tier !== 'triple';
-        html += '<button type="button" class="tile t-' + tier + (open ? '' : ' taken') + (locked ? ' locked' : '') + '"' +
-          (open && !locked ? ' data-pick="' + i + '|' + tier + '"' : ' disabled') +
-          ' aria-label="' + esc(c + ', ' + tierName(tier) + (open ? ', pays ' + C.payout[tier] + ' times your bet' : ', taken')) + '">' +
-          '<span class="name">' + tierName(tier) + '</span>' +
-          '<span class="pays">' + (open ? 'pays ×' + C.payout[tier] : 'taken') + '</span></button>';
-      });
-      html += '</div>';
-    });
-    html += '</div>';
-    var haunts = controls().filter(function (c) { return !c.hidden; });
-    if (haunts.length) html += '<div class="row">' + buttons(haunts) + '</div>';
-    return html;
-  }
-
-  function stageClaim() {
-    var t = game.turn;
-    var list = controls();
-    var swap = list.filter(function (c) { return c.swap; });
-    return questionBlock({ extra: buttons(swap) }) + decidePanel(name(t.answerer) + ', how sure are you?', list.filter(function (c) { return !c.swap; }));
-  }
-
-  function stageBets() {
-    var g = game, t = g.turn, who = t.bettors[t.idx];
-    var list = controls();
-    var amounts = list.filter(function (c) { return c.amount; });
-    var moves = list.filter(function (c) { return !c.amount; });
-    var note = '';
-    if (P(who).ghost) {
-      note = '<p class="ghost-note">' + name(who) + ' is a ghost: no marbles move. A right call takes ' + C.ghostCallCredit + ' off ' + name(who) + '’s revive cost.</p>';
-    } else {
-      note = '<div class="amounts">Amount ' + amounts.map(function (c) { return button(c); }).join('') + '</div>';
-    }
-    var title = name(who) + ', back ' + name(t.answerer) + ' or doubt them?';
-    return questionBlock({ small: true }) + decidePanel(title, moves, note);
-  }
-
-  function stageAnswer() {
-    var t = game.turn;
-    return questionBlock({ pick: true }) +
-      '<section class="card decide"><h2>' + name(t.answerer) + ' says it out loud. Driver, press the letter.</h2></section>';
-  }
-
-  function stagePress() {
-    var t = game.turn;
-    var dt = E.doubtTotal(game);
-    var note = dt ? '<p class="ghost-note">Doubling down also doubles the ' + dt + ' doubted against ' + name(t.answerer) + '.</p>' : '';
-    return questionBlock({ small: true }) + decidePanel(name(t.answerer) + ' locked ' + letter(t.option) + '. Double down?', controls(), note);
-  }
-
-  function stageSteal() {
-    var g = game, t = g.turn, q = E.question(t.qid), s = t.steal;
-    var pop = '';
-    if (ui.stealPop !== t.qid) { ui.stealPop = t.qid; if (!reduceMotion) pop = '<div class="steal-pop" aria-hidden="true"><span>STEAL!</span></div>'; }
-    var rows = g.order.filter(function (id) { return id !== t.answerer; }).map(function (id) {
-      var p = P(id), can = E.canSteal(g, id), mine = s.picks[id];
-      var note = p.ghost ? 'free. Right brings you back' : can ? 'costs ' + C.stealJoin : 'needs ' + C.stealJoin + ' marbles';
-      var opts = [0, 1, 2, 3].filter(function (o) { return o !== t.option; }).map(function (o) {
-        return '<button type="button" class="pickopt' + (mine === o ? ' picked' : '') + '" data-steal="' + id + '|' + o + '"' + (can ? '' : ' disabled') +
-          ' aria-pressed="' + (mine === o) + '"><span class="letter"><span>' + letter(o) + '</span></span>' + esc(q.options[o]) + '</button>';
-      }).join('');
-      var pass = '<button type="button" class="pickopt pass' + (mine === undefined ? ' picked' : '') + '" data-steal="' + id + '|pass" aria-pressed="' + (mine === undefined) + '">Pass</button>';
-      return '<div class="steal-row' + (p.ghost ? ' ghost' : '') + '" style="--seat:' + seatOf(id).color + '">' + shapeOf(id, 30, p.ghost) +
-        '<div class="stealer"><b>' + name(id) + '</b><span class="quiet">' + note + '</span></div>' + opts + pass + '</div>';
-    }).join('');
-    var pot = s.pot + Object.keys(s.picks).filter(function (k) { return !P(+k).ghost; }).length * C.stealJoin;
-    return pop + questionBlock({ small: true, steal: true }) +
-      '<section class="card decide steal"><div class="decide-head"><h2>' + name(t.answerer) + ' said ' + letter(t.option) + ' and it’s wrong. Steal it!</h2>' +
-      '<p class="ghost-note">Right pickers split the pot: <b>' + pot + ' marbles</b> so far. Wrong pickers lose their ' + C.stealJoin + '.</p></div>' +
-      '<div class="steal-rows">' + rows + '</div><div class="row">' + buttons(controls()) + '</div></section>';
-  }
-
-  function ledger(t) {
-    var g = game, rows = [];
-    g.order.forEach(function (id) {
-      var d = t.deltas[id] || 0, credit = t.ghostCredits[id];
-      var why = id === t.answerer ? (t.folded ? 'fold' : 'claim') : (t.bets[id] ? (t.bets[id].move === 'back' ? 'Back' : t.bets[id].move === 'doubt' ? 'Doubt' : '') : '');
-      if (t.steal && t.steal.picks[id] !== undefined) why = (why ? why + ' + ' : '') + 'steal';
-      if (t.steal && t.steal.revived.indexOf(id) !== -1) { rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">stole it</span></span><span class="amt">back from the ghosts!</span></div>'); return; }
-      if (d) rows.push('<div class="entry pop">' + shapeOf(id, 28) + '<span>' + name(id) + ' <span class="quiet">' + why + '</span></span><span class="amt">' + signed(d) + '</span></div>');
-      else if (credit) rows.push('<div class="entry ghosty pop">' + shapeOf(id, 28, true) + '<span>' + name(id) + ' <span class="quiet">right call</span></span><span class="amt">−' + credit + ' revive</span></div>');
-    });
-    return rows.length ? '<div class="ledger">' + rows.join('') + '</div>' : '';
-  }
-
-  function stageReveal() {
-    var g = game, t = g.turn, q = E.question(t.qid);
-    var a = name(t.answerer);
-    var head;
-    if (t.folded) {
-      head = '<div class="verdict wrong pop"><div class="mark">–</div><div><h1>' + a + ' folds.</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b></p></div></div>';
-    } else if (t.right) {
-      head = '<div class="verdict right pop"><div class="mark">✓</div><div><h1>Right!</h1><p>' + esc(q.question) + '</p><p><b>' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' knew it.</p></div></div>';
-    } else {
-      var st = t.steal, stole = st && (st.winners.length || st.revived.length);
-      var who = st ? st.winners.concat(st.revived).map(name) : [];
-      var line = !st ? '' : stole ? '<p class="steal-line">' + who.join(' and ') + ' stole it' + (st.winners.length ? ': <b>+' + st.share + ' each</b>' : '') + '.</p>'
-        : '<p class="steal-line">Nobody stole it. Mr. Pickles keeps the pot.</p>';
-      head = '<div class="verdict ' + (stole ? 'right' : 'wrong') + ' pop"><div class="mark">' + (stole ? '✓' : '✗') + '</div><div><h1>' + (stole ? 'Stolen!' : 'Wrong!') + '</h1><p>' + esc(q.question) + '</p><p><b>It was ' + letter(q.answer) + ': ' + esc(q.options[q.answer]) + '.</b> ' + a + ' said ' + letter(t.option) + '.</p>' + line + '</div></div>';
-    }
-    var ghostsNow = (t.newGhosts || []).map(function (id) {
-      return '<div class="speech pop"><span class="by">Mr. Pickles</span>' + name(id) + ' is out of marbles. ' + name(id) + ' stays with us… for now.</div>';
-    }).join('');
-    var fact = q.note ? '<p class="quiet">' + esc(q.note) + '</p>' : '';
-    return '<section class="card decide">' + head + fact + ledger(t) + '</section>' + ghostsNow +
-      '<div class="row">' + buttons(controls()) + '</div>';
-  }
-
-  function stagePuzzle(qid, revealed, result, prompt) {
-    var q = E.question(qid);
-    var res = '';
-    if (result) res = '<p class="speech pop">' + result + '</p>';
-    return '<section class="card beat"><div class="beat-inner">' +
-      '<p class="quiet" style="font-size:var(--t-1);margin:0">' + prompt + '</p>' +
-      '<div class="rebus" role="img" aria-label="Rebus puzzle">' + esc(q.puzzle) + '</div>' +
-      (revealed ? '<div class="rebus-answer pop">' + esc(q.answer) + '</div>' : '') + res +
-      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
-  }
-
-  function stageShow() {
-    var s = game.show;
-    var result = s.solved === true ? 'Solved! Everyone alive wins ' + C.showPrize + ' marbles, and the audience loves it.' :
-      s.solved === false ? 'Missed. The audience groans.' : '';
-    return stagePuzzle(s.qid, s.revealed, result, 'Emoji rebus. Say the word or phrase it spells.');
-  }
-
-  function beat(art, speaker, line, extra) {
-    return '<section class="beat"><div class="beat-inner host">' + art +
-      '<div class="speech pop"><span class="by">' + speaker + '</span>' + line + '</div>' + (extra || '') +
-      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
-  }
-
-  function stageTitle() {
-    var g = game;
-    var cast = g.order.map(function (id) { return '<span>' + shapeOf(id, 36) + name(id) + '</span>'; }).join('');
-    return '<section class="beat"><div class="beat-inner title-card">' +
-      '<h1 class="show">Are We Home Yet?</h1><div class="ep">Episode 1: The Long Way Home</div>' +
-      '<div class="starring">' + cast + '</div>' +
-      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
-  }
-
-  function stagePlace() {
-    var g = game, last = g.set === C.sets - 1;
-    var line = last ? 'Last stop before ' + esc(g.home) + '. Get the ratings up to ' + g.starsTarget + ' Gold Stars or the finale won’t air.' :
-      C.turnsPerSet + ' claims and one show round. Fewest marbles at the end becomes a ghost.';
-    return '<section class="beat"><div class="beat-inner place-card">' +
-      '<h1 class="pop">' + esc(g.places[g.set]) + '</h1><p class="note">Stop ' + (g.set + 1) + ' of ' + C.sets + '. ' + line + '</p>' +
-      '<div class="map-wrap">' + Art.map(g.places, g.home, g.set) + '</div>' +
-      '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
-  }
-
-  function stageCheckpoint() {
-    var g = game, cp = g.checkpoint, line, extra = '';
-    if (cp.last !== null) {
-      var low = P(cp.last).marbles;
-      line = name(cp.last) + ' has the fewest marbles, ' + low + '. ' + name(cp.last) + ' stays with us… for now.';
-      if (cp.tied) extra = '<p class="note">' + cp.tied.map(name).join(' and ') + ' tied, so a coin flip chose.</p>';
-    } else {
-      line = 'Only one of you is still alive, so nobody new turns into a ghost.';
-    }
-    if (cp.waiting.length) extra += '<p class="note">Next: the group decides whether to bring back ' + cp.waiting.map(name).join(' and ') + '.</p>';
-    return beat(Art.pickles('sly'), 'Mr. Pickles', line, extra);
-  }
-
-  function stageRevive() {
-    var g = game, r = g.revive, gid = r.current;
-    if (r.mode === 'rebus') {
-      var res = r.result === 'solved' ? name(gid) + ' is back with ' + P(gid).marbles + ' marbles!' :
-        r.result === 'missed' ? name(gid) + ' stays a ghost ' + (g.set >= C.sets - 2 ? 'for the last stop.' : 'until the next checkpoint.') : '';
-      return stagePuzzle(r.qid, r.revealed, res, 'Free rebus for ' + name(gid) + '. Everyone shouts; the driver marks it.');
-    }
-    var cost = E.reviveCost(g, gid), base = C.reviveCost;
-    var off = base - cost;
-    var line = 'Bringing ' + name(gid) + ' back costs ' + cost + ' marbles' + (off ? ' (' + name(gid) + '’s right calls took ' + off + ' off)' : '') + '.';
-    if (r.result === 'paid') line = name(gid) + ' is back with ' + P(gid).marbles + ' marbles!';
-    if (r.result === 'skipped') line = name(gid) + ' stays a ghost ' + (g.set >= C.sets - 2 ? 'for the last stop.' : 'until the next checkpoint.');
-    return beat(Art.pickles(r.result === 'paid' ? 'grin' : 'sly'), 'Mr. Pickles', line);
-  }
-
-  function stageFinale() {
-    var g = game, aired = g.stars >= g.starsTarget;
-    var alive = E.living(g), gone = E.ghosts(g);
-    var line = aired ?
-      g.stars + ' Gold Stars! Roll the finale! ' + (alive.length ? alive.map(name).join(', ') + ' ride home to ' + esc(g.home) + '.' : '') :
-      'Only ' + g.stars + ' of ' + g.starsTarget + ' Gold Stars. No finale today, kids. Same time tomorrow?';
-    var extra = gone.length ? '<p class="note">' + gone.map(name).join(' and ') + (gone.length > 1 ? ' stay' : ' stays') + ' in the cartoon.</p>' : '';
-    return beat(Art.pickles(aired ? 'grin' : 'sly'), 'Mr. Pickles', line, extra);
-  }
-
-  function stageResults() {
-    var g = game, aired = g.stars >= g.starsTarget;
-    var rows = E.standings(g).map(function (id, i) {
-      var p = P(id);
-      var note = p.ghost ? 'stays in the cartoon' : aired ? 'home' : 'still on the show';
-      return '<div class="entry' + (p.ghost ? ' ghosty' : '') + ' pop" style="animation-delay:' + i * 120 + 'ms">' + shapeOf(id, 36, p.ghost) +
-        '<span><b>' + name(id) + '</b> <span class="quiet">' + note + '</span></span><span class="amt">' + p.marbles + '</span></div>';
-    }).join('');
-    var top = E.standings(g)[0];
-    var head = P(top).ghost ? 'Nobody made it out.' : name(top) + ' wins the episode';
-    return '<section class="card decide"><div class="verdict right"><div class="mark">' + Art.star(64) + '</div><div><h1>' + head + '</h1>' +
-      '<p>' + (aired ? 'The finale aired with ' + g.stars + ' Gold Stars.' : 'The ratings fell short: ' + g.stars + ' of ' + g.starsTarget + ' Gold Stars.') + '</p></div></div>' +
-      '<div class="ledger" style="grid-template-columns:1fr">' + rows + '</div>' +
-      '<div class="row">' + buttons(controls()) + '</div></section>';
-  }
-
-  function stageSetup() {
-    var saved = loadSaved();
-    var names = ui.prefill || ['', '', '', ''];
-    var rows = SEATS.map(function (s, i) {
-      return '<label class="name-row">' + Art.shape(s.shape, s.color, 40) +
-        '<input name="p' + i + '" maxlength="14" autocomplete="off" placeholder="' + (i < 2 ? 'Player ' + (i + 1) : 'Player ' + (i + 1) + ' (optional)') + '" value="' + esc(names[i] || '') + '" aria-label="' + s.label + ' player name"></label>';
-    }).join('');
-    return '<section class="setup"><form id="setup" class="card" autocomplete="off">' +
-      '<h1>Who’s on the show?</h1><p class="quiet">2 to 4 players. One person drives; everyone watches this screen.</p>' + rows +
-      (ui.error ? '<div class="error" role="alert">' + esc(ui.error) + '</div>' : '') +
-      '<div class="row"><button class="btn go wide big" type="submit"><span class="main">Start the episode</span><span class="sub">turn order is random</span></button>' +
-      (saved && saved.game && saved.game.phase !== 'results' ? '<button class="btn big" type="button" id="resume"><span class="main">Resume</span><span class="sub">the unfinished episode</span></button>' : '') +
-      '</div></form></section>';
-  }
-
-  var STAGES = {
-    title: stageTitle,
-    host: function () {
-      return beat(Art.pickles('grin'), 'Mr. Pickles', 'Welcome back to Are We Home Yet? Our kids are heading home today. Bet big, keep the audience gasping, and maybe they’ll get there!');
+  /* ---- each screen returns { say, sub, acts, card, deal } ---- */
+  const FIRST = {
+    title() { const old = store.get(SAVE), can = old && old.v === 3 && old.phase !== 'final'; return { say: 'Know it, or bluff it.', sub: 'Betting trivia for 2 to 4 people and one screen. One of you taps for everybody.', acts: [can && btn('Carry on', () => { G = old; ui.screen = 'game'; ui.arrived = false; Scene.show(G); render(); }, { go: 1 }), btn(can ? 'New game' : 'Play', () => { ui.screen = 'names'; render(); $('n0')?.focus(); }, { go: !can })] }; },
+    names() {
+      const go = btn('Open the treehouse', () => start(), { go: 1, id: 'start' }), ready = () => ui.names.filter(n => n.trim()).length, start = () => { if (ready() >= 2) begin(ui.names.map(n => n.trim()).filter(Boolean)); };
+      const field = i => { const inp = el('input', { id: 'n' + i, maxlength: 10, autocomplete: 'off', spellcheck: 'false', value: ui.names[i], placeholder: i < 2 ? 'Name' : 'Name (optional)', on: { oninput: e => { ui.names[i] = e.target.value; go.disabled = ready() < 2; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const nx = $('n' + (i + 1)); if (nx && ui.names[i].trim()) nx.focus(); else start(); } } } }); return el('label', { for: 'n' + i }, el('span', {}, 'Jar ' + (i + 1)), inp); };
+      go.disabled = ready() < 2; return { card: { class: 'slim', body: [el('h2', {}, 'Whose jars are these?'), el('div', { class: 'names' }, [0, 1, 2, 3].map(field))] }, say: 'Write your names on the jars.', sub: 'You need at least two people.', acts: [btn('Back', () => { ui.screen = 'title'; render(); }), go] };
     },
-    map: function () {
-      var g = game;
-      return '<section class="beat"><div class="map-beat">' +
-        '<div class="map-say">' + Art.scroll() + '<p class="speech pop"><span class="by">Captain Scroll</span>Three stops, then home! ' +
-        g.places.map(esc).join(', ') + ', then ' + esc(g.home) + '!</p></div>' +
-        '<div class="map-wrap">' + Art.map(g.places, g.home, -1) + '</div>' +
-        '<div class="beat-actions">' + buttons(controls()) + '</div></div></section>';
-    },
-    place: stagePlace, board: stageBoard, claim: stageClaim, bets: stageBets, answer: stageAnswer,
-    press: stagePress, steal: stageSteal, reveal: stageReveal, show: stageShow, checkpoint: stageCheckpoint, revive: stageRevive,
-    finale: stageFinale, results: stageResults
   };
+  const PHASE = {
+    story: () => G.beat === 0
+      ? { say: 'Mr. Pickles stole every marble in town.', sub: 'His sack has a hole in it, so he’s leaving a trail.', acts: [btn('What’s left?', next, { go: 1 })] }
+      : { say: 'He missed one stash. Yours.', sub: 'It’s in the treehouse. Split it evenly, then go and get the rest back.', acts: [btn('Split the stash', next, { go: 1 })] },
+    split: () => ({ say: `${C.startMarbles} each. That’s everything you have.`, sub: 'There are four things worth taking along. You’ll have to bid for them.', acts: [btn('Start bidding', next, { go: 1 })] }),
+    auction() {
+      const a = G.auction, id = E.item(G), I = E.ITEMS[id], can = E.bidders(G), card = { class: 'slim', body: [el('h2', {}, `The ${I.name}`), el('p', {}, WHAT[id]), el('p', { class: 'dim' }, `Win it and you play ${E.KID[I.kid]}. Anyone can use it on their question, but they pay you ${C.rent}. You pay ${C.ownUse}.`)] };
+      if (a.sold) return { card, say: `${name(a.to)} gets the ${I.name}${a.bid ? ` for ${a.bid}` : ' for nothing'}.`, sub: `${name(a.to)} is ${E.KID[I.kid]}, ${ROLE[I.kid]}.`, acts: [btn(a.i < 3 ? 'Next item' : 'Build the cart', () => act('nextItem'), { go: 1 })] };
+      if (can.length < 2) { const p = can[0] ?? E.poorest(G, G.players.map((_, i) => i)); return { card, say: `Nobody’s left to bid against ${name(p)}.`, sub: can.length ? `So the ${I.name} is free.` : `The spare item goes to whoever has the fewest marbles.`, acts: [btn(`Give it to ${name(p)}`, () => act('sell'), { go: 1 })] }; }
+      return { card, say: a.by == null ? `Who wants the ${I.name}?` : `${name(a.by)} bids ${a.bid}. Anyone else?`, sub: a.by == null ? 'Shout a number. The bids pay for the cart, so they’re gone for good.' : 'Take your time. It’s sold when everyone stops.', acts: [...can.map(p => who(p, null, [1, 5].map(x => a.bid + x).map(n => btn(`Bid ${n}`, () => act('bid', { p, n }), { off: p === a.by || n > G.players[p].jar, aria: `${name(p)} bids ${n}` })))), btn(a.by == null ? 'Nobody wants it' : `Sold to ${name(a.by)}`, () => act('sell'), { go: a.by != null })] };
+    },
+    cart() {
+      const k = G.cart, done = k.turn >= G.players.length, inp = el('input', { id: 'cartName', maxlength: 20, autocomplete: 'off', spellcheck: 'false', value: k.name, placeholder: 'The Wobbler', on: { onchange: e => { G = E.reduce(G, { type: 'nameCart', name: e.target.value }); store.set(SAVE, G); } } });
+      return { card: { class: 'slim', body: [el('h2', {}, 'Build the cart'), el('p', { class: 'lab', id: 'pl' }, 'Paint'), el('div', { class: 'row', role: 'group', 'aria-labelledby': 'pl' }, E.PAINTS.map(p => btn('', () => act('paint', { paint: p }), { class: 'sw sw-' + p, on: k.paint === p, aria: p }))), el('p', { class: 'lab', id: 'dl' }, 'Bits and pieces'), el('div', { class: 'row', role: 'group', 'aria-labelledby': 'dl' }, E.DECOR.map(d => btn(DECOR[d], () => act('decorate', { d }), { on: k.decor.includes(d), off: done || k.decor.includes(d) }))), el('label', { class: 'cartName', for: 'cartName' }, el('span', { class: 'lab' }, 'Name'), inp)] },
+        say: done ? 'It has wheels. Good enough.' : `${name(k.turn)}, stick something on it.`, sub: done ? 'Argue about the paint and the name, then go.' : 'One piece each. It won’t go any faster, but it’ll be yours.', acts: [btn('Hit the road', () => { const v = $('cartName')?.value; if (v != null) G = E.reduce(G, { type: 'nameCart', name: v }); ui.arrived = false; act('drive'); }, { go: 1, off: !done })] };
+    },
+    road() {
+      const d = kidOwner('meera'), hold = (label, v, o) => { const b = btn(label, () => {}, o), on = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); Scene.drive(v); }, off = () => Scene.drive(0); b.onpointerdown = on; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); Scene.drive(v); } }; b.onkeyup = off; b.onblur = off; return b; };
+      const first = G.leg === 1;
+      return { say: ui.arrived ? (first ? 'There’s a man with a goat in the road.' : 'Somebody’s already lit a fire.') : first ? `${name(d)} has the toolbox, so ${name(d)} drives.` : 'It’s getting dark. Keep going.', sub: ui.arrived ? 'You can still roll back for another look.' : first ? 'Keep your eyes open on the way. Hold the button, or the arrow keys.' : `${name(d)}’s still driving. Hold the button, or the arrow keys.`, acts: [btn('Honk', honk), hold('Roll back', -1), ui.arrived ? btn(first ? 'Stop here' : 'Make camp', () => { ui.arrived = false; Scene.drive(0); act('arrive'); }, { go: 1 }) : hold('Drive', 1, { go: 1, id: 'drive' })] };
+    },
+    meet: () => ({ say: '“I sold my hill. Now I rent it.”', sub: `${C.localName}, the goat farmer. He found some of Pickles’ marbles, and he’ll bet them against you.`, acts: [btn('Ask us something', next, { go: 1 })] }),
+    count() {
+      const c = G.count, S1 = SIGHT[c.sight], ps = G.players.map((_, p) => p);
+      if (!c.done) return { card: { body: [el('p', { class: 'q' }, `How many ${S1[1]} did you pass on the way here?`)] }, say: '“Did anyone look?”', sub: `Everyone guesses, and it’s free. Get it right for ${many(C.countPrize)}.`, acts: [...ps.map(p => who(p, null, c.options.map((n, i) => btn(String(n), () => act('guess', { p, i: c.picks[p] === i ? null : i }), { on: c.picks[p] === i, class: 'sm', aria: `${name(p)} says ${n}` })))), btn('Lock in', () => act('lockCount'), { go: 1, off: !Object.keys(c.picks).length })] };
+      const won = ps.filter(p => c.options[c.picks[p]] === c.answer);
+      return { card: { body: [el('p', { class: 'q' }, `There were ${c.answer} ${S1[1]}.`)] }, say: won.length ? `${list(won.map(name))} ${won.length > 1 ? 'were' : 'was'} paying attention.` : '“Nobody looks any more.”', sub: `${won.length ? many(C.countPrize) + (won.length > 1 ? ' each. ' : '. ') : ''}The farmer says Pickles went over the hill, and that a nice man is camping there.`, acts: [btn('Back in the cart', next, { go: 1 })] };
+    },
+    sonnyHello: () => ({ say: '“Mr. Fairweather was my father. Call me Sonny.”', sub: `You covered ${G.went} km today and Pickles did ${C.chase.picklesPerLeg}. He’s ${G.gap} km ahead. Sonny has soup, a fire and a quiz.`, acts: [btn(E.debtors(G).length ? 'Talk about what we owe' : 'Sit down', next, { go: 1 })] }),
+    settle() {
+      const p = G.settle.who[G.settle.i], P = G.players[p], short = P.jar < P.tab;
+      return { deal: { title: P.name, rows: [['You owe', P.tab], ['You have', P.jar]], text: short ? '“Can’t cover it? Don’t you worry. You can help me out tonight instead.”' : '“No rush. There’s never any rush.”' }, say: '“Pay me back whenever, kiddo.”', sub: short ? `Work it off: Sonny picks your question, puts up ${C.work.bet} of his own and keeps ${C.work.keeps} if you win.` : `Waiting costs ${C.loan.waitFee}, and you’ll still owe ${P.tab}.`, acts: [btn(`Pay ${P.tab}`, () => act('settle', { how: 'pay' }), { go: !short, off: short, small: short ? `${P.tab - P.jar} short` : 'and you’re square' }), btn(`Pay ${C.loan.waitFee} to wait`, () => act('settle', { how: 'wait' }), { off: P.jar < C.loan.waitFee, small: `still owe ${P.tab}` }), short && btn('Work it off', () => act('settle', { how: 'work' }), { go: 1, small: 'tonight' })] };
+    },
+    category: () => ({ card: { body: [el('h2', {}, 'Sonny’s quiz night'), el('div', { class: 'cats' }, G.menu.map(g => { const m = E.groups[g] || { name: 'Lucky dip', about: 'A bit of everything' }; return btn(el('b', {}, m.name), () => { ui.cat = g; act('category', { g }); }, { class: 'cat', small: m.about + (G.played[g] ? '. Played before' : '') }); }))] }, say: '“You pick, I ask.”', sub: 'Agree on one category. Everybody’s question tonight comes from it.', acts: [] }),
+    gift: () => ({ say: '“For you. Found it. No charge.”', sub: 'Sonny gives you a piece of a key. He says it opens Mr. Pickles’ vault, and he seems sure about it.', acts: [btn('Count the marbles', next, { go: 1 })] }),
+    final() {
+      const R = E.standings(G), top = R[0], b = G.biggest, owed = R.reduce((n, r) => n + r.tab, 0);
+      return { card: { class: 'receipt', body: [el('h2', {}, G.cart.name + ', first night'), el('table', {}, el('thead', {}, el('tr', {}, ['', 'In the jar', 'Owes Sonny', 'Really has'].map(h => el('th', { scope: 'col' }, h)))), el('tbody', {}, R.map(r => el('tr', {}, el('th', { scope: 'row' }, name(r.p)), el('td', {}, r.jar), el('td', { class: r.tab ? 'red' : null }, r.tab || '0'), el('td', {}, el('b', {}, r.net < 0 ? '−' + -r.net : r.net)))))), el('p', {}, [b ? `Biggest bet: ${b.n} by ${name(b.p)}${b.borrowed ? `, ${b.borrowed} of it Sonny’s` : ''}.` : '', G.receipts.length ? ` Papers signed: ${G.receipts.length}.` : ' Nobody signed anything.'].join(''))] }, say: owed ? '“Sleep well. It’ll keep.”' : '“Nobody owes me? Well. There’s always tomorrow.”', sub: `${name(top.p)} is ahead with ${many(top.net)} after debts. Pickles is ${G.gap} km ahead. To be continued.`, acts: [btn('New players', () => { ui.screen = 'names'; G = null; Scene.show(null); render(); }), btn('Play again', () => begin(G.players.map(p => p.name)), { go: 1 })] };
+    },
+    quiz() { return STEP[G.turn.step](); },
+  };
+  const WHAT = { torch: 'Opens a hint on your question.', toolbox: `Gives back up to ${C.toolboxCovers} of a wrong bet.`, notebook: 'Knocks out one wrong answer.', slingshot: 'Swaps your question for a new one.' };
+  const SHORT = { hint: 'open a hint', torch: 'open a hint', toolbox: `saves up to ${C.toolboxCovers}`, notebook: 'knock one out', slingshot: 'new question' };
+  const ROLE = { avi: 'the reckless one', meera: 'the fixer', ash: 'the know-it-all', kabir: 'the troublemaker' };
+  const DECOR = { flag: 'Flag', horn: 'Horn', eyes: 'Googly eyes', duck: 'Lucky duck', bunting: 'Bunting', flames: 'Flames', antlers: 'Antlers', pinwheel: 'Pinwheel' };
+  const SIGHT = { windmill: ['windmill', 'windmills'], scarecrow: ['scarecrow', 'scarecrows'], kite: ['kite', 'kites'], haybale: ['hay bale', 'hay bales'] };
+  const OOPS = { avi: '“Still counts.”', meera: '“Who built this question?”', ash: '“Technically, the question is wrong.”', kabir: '“I was testing you.”' };
 
-  var STORY = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results', 'show'];
-  // Story beats play over the pixel landscape; play happens on open sky.
-  var SCENE = ['title', 'host', 'map', 'place', 'checkpoint', 'revive', 'finale', 'results'];
+  /* ---- the question card ---- */
+  function qCard(pickable) {
+    const T = G.turn, q = E.question(G), over = T.step === 'done';
+    const opts = q.options.map((o, i) => { const out = T.out.includes(i), said = T.said === i, wrongSaid = said && T.right === false, cls = ['opt', out && 'out', over && i === q.answer && 'yes', wrongSaid && 'no', said && T.right == null && 'said'].filter(Boolean).join(' '); const b = btn('', () => act('answer', { i }), { class: cls, off: !pickable || out }); b.append(el('b', {}, 'ABCD'[i]), el('span', {}, o)); if (over && i === q.answer) b.setAttribute('aria-label', o + ', right answer'); return b; });
+    const hints = E.hintsFor(G).slice(0, T.hints);
+    return { class: 'speech', body: [el('p', { class: 'q' }, q.q), el('div', { class: 'opts' }, opts), hints.length ? el('ol', { class: 'hints hand' }, hints.map(h => el('li', {}, Scene.plain(h)))) : null, over && q.fact ? el('p', { class: 'fact' }, q.fact) : null] };
+  }
+  const host = () => G.quiz.where === 'camp' ? 'Sonny' : 'The farmer';
+  const STEP = {
+    offer() { const T = G.turn, o = T.offer, n = name(T.p), I = o.item && E.ITEMS[o.item], fee = Math.min(C.deals.refuseFee, G.players[T.p].jar); return { deal: o.kind === 'tab' ? { title: 'Double or nothing', rows: [['Right', 'debt gone'], ['Wrong', `owe ${o.tab * 2}`]], text: `${n} owes ${o.tab} now.` } : { title: `Your ${I.name}`, rows: [['Right', `win ${o.prize}`], ['Wrong', `I own the ${I.name}`]], text: '“You’d still get to use it! I’d just have the owning part.”' }, say: `“${n}. Let’s make it interesting.”`, sub: 'You hear the question after you decide. No passing it on.', acts: [btn('Deal', () => act('takeDeal'), { go: 1 }), btn('Just marbles', () => act('refuseDeal'), { small: fee ? `costs ${fee} to say no` : 'no hard feelings' })] }; },
+    work() { const P = G.players[G.turn.p]; return { deal: { title: 'Helping out', rows: [['Sonny puts up', C.work.bet], ['He keeps', C.work.keeps], ['You keep', C.work.bet - C.work.keeps]], text: `Until the ${P.tab} is paid.` }, say: `“${P.name}, I picked this one for you.”`, sub: 'His question, his marbles. If you’re wrong, you still owe him.', acts: [btn('Clock on', () => act('clockOn'), { go: 1 })] }; },
+    ask() {
+      const T = G.turn, n = name(T.p), P = G.players[T.p], notes = [T.passes ? `${name(T.asked)} passed.` : '', T.safe ? `The Toolbox will save up to ${C.toolboxCovers}.` : ''].filter(Boolean).join(' ');
+      if (ui.help) return { card: qCard(), say: 'Who can help?', sub: `${n} has ${many(P.jar)}. You pay whoever owns it.`, acts: [helpBtn('hint', host()), ...Object.keys(E.ITEMS).map(id => helpBtn(id)), btn('Back', () => { ui.help = false; render(); })] };
+      return { card: qCard(), say: `${n}, do you know this one?`, sub: notes || (T.deal ? (T.deal.kind === 'tab' ? 'Right clears your debt. Wrong doubles it.' : `Your ${E.ITEMS[T.deal.item].name} is on the table.`) : T.work ? `Right pays ${C.work.keeps} off your debt.` : 'Say you do, even if you don’t. Then bet on it.'), acts: [btn('I’ve got this', () => act('claim'), { go: 1 }), btn('Get help', () => { ui.help = true; render(); }), !T.deal && !T.work && btn('Pass it on', () => act('pass'))] };
+    },
+    bet() {
+      const n = name(G.turn.p), jar = G.players[G.turn.p].jar;
+      return { card: qCard(), say: `How much, ${n}?`, sub: `${jar ? `${n} has ${many(jar)}.` : `${n}’s jar is empty.`} Win what you bet, or lose it.`, acts: [...E.betOptions(G).map(b => btn(b.loans ? `Bet ${b.n}` : b.all && b.n === jar ? `All ${b.n}` : `Bet ${b.n}`, () => act('bet', { n: b.n }), { sonny: b.loans, small: b.loans ? `${b.loans * C.loan.get} of it Sonny’s` : `win ${b.n}, lose ${b.n}` })), btn('Back', () => act('unclaim'))] };
+    },
+    sides() {
+      const T = G.turn, n = name(T.p), stakeOf = p => T.sides[p]?.n || ui.stake[p] || C.sideStakes[0], top = p => el('span', { class: 'stakes' }, C.sideStakes.map(v => btn(String(v), () => { ui.stake[p] = v; if (T.sides[p]) act('side', { p, side: T.sides[p].side, n: v }); else render(); }, { on: stakeOf(p) === v, class: 'xs', off: E.loansFor(G, p, v) > C.loan.maxAtOnce, aria: `${name(p)} stakes ${v}` })));
+      const S = (p, side, label) => { const on = T.sides[p]?.side === side, short = stakeOf(p) > G.players[p].jar && !on; return btn(label, () => act('side', on ? { p, side: null } : { p, side, n: stakeOf(p) }), { on, sonny: short, aria: `${name(p)}: ${label} for ${stakeOf(p)}${short ? ', borrowing from Sonny' : ''}` }); };
+      return { card: qCard(), say: `Does ${n} really know?`, sub: `${T.deal ? '' : T.work ? '' : `${n} bet ${T.bet}${T.betLoan ? `, ${T.betLoan} of it borrowed` : ''}. `}Back if you believe it, Doubt if you don’t. Right, and you win your stake.`, acts: [...E.others(G).map(p => who(p, top(p), [S(p, 'back', 'Back'), S(p, 'doubt', 'Doubt')])), btn('Lock in', () => act('lockSides'), { go: 1 })] };
+    },
+    answer() { const T = G.turn; return { card: qCard(true), say: `Say it, ${name(T.p)}.`, sub: 'Then tap that answer on the board.', acts: [] }; },
+    face() { const T = G.turn, D = E.others(G).filter(p => T.sides[p]?.side === 'doubt').map(name); const on = T.deal || T.work ? '' : `${T.bet} on it${T.betLoan ? `, and ${T.betLoan} of that is Sonny’s` : ''}. `; return { say: `${name(T.p)} says “${E.question(G).options[T.said]}”.`, sub: on + (D.length ? `${list(D)} ${D.length > 1 ? 'don’t' : 'doesn’t'} buy it.` : `Nobody doubts it. ${host()} isn’t saying.`), acts: [btn('Show us', () => act('reveal'), { go: 1 })] }; },
+    steal() {
+      const T = G.turn, lost = Math.max(0, T.bet - (T.saved || 0)); return { card: qCard(), say: `Wrong! Who wants to steal it?`, sub: `${many(C.stealFee)} to try. Right gets that back and ${lost > C.stealFloor ? `a share of the ${lost} ${name(T.p)} lost` : `${C.stealFloor} more`}.`, acts: [...E.others(G).map(p => who(p, null, [0, 1, 2, 3].filter(i => i !== T.said && !T.out.includes(i)).map(i => btn('ABCD'[i], () => act('steal', { p, i: T.steal[p] === i ? null : i }), { on: T.steal[p] === i, class: 'sm', sonny: G.players[p].jar < C.stealFee, aria: `${name(p)} says ${E.question(G).options[i]}` })))), btn(Object.keys(T.steal).length ? 'Lock in' : 'Nobody', () => act('lockSteal'), { go: 1 })] };
+    },
+    done() {
+      const T = G.turn, n = name(T.p), P = G.players[T.p], q = E.question(G), last = G.quiz.n + 1 >= G.quiz.total, parts = Object.entries(T.won).filter(e => e[1]).map(([p, v]) => `${name(p)} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+      let say; if (T.nobody) say = 'Nobody? Nobody at all?'; else if (T.right) say = `${n} knew it!`; else if (T.stolen?.length) say = `${list(T.stolen.map(name))} stole it!`; else say = OOPS[E.face(G, T.p)];
+      let extra = ''; if (T.deal?.kind === 'tab') extra = T.right ? `${n} owes nothing.` : `${n} now owes ${P.tab}.`; else if (T.deal) extra = T.right ? '' : `Sonny owns the ${E.ITEMS[T.deal.item].name} now.`; else if (T.work) extra = T.right ? (P.tab ? `${n} still owes ${P.tab}.` : `${n} has paid Sonny off.`) : `${n} still owes ${P.tab}.`; else if (T.saved) extra = `The Toolbox saved ${T.saved}.`;
+      const debt = !T.deal && !T.work && P.tab && !T.nobody ? `${n} still owes Sonny ${P.tab}.` : '';
+      return { card: qCard(), say, sub: [parts.length ? parts.join(', ') + '.' : T.nobody ? `It was “${q.options[q.answer]}”.` : '', extra, debt].filter(Boolean).join(' '), acts: [btn(last ? (G.quiz.where === 'camp' ? 'Finish the quiz' : 'What else, farmer?') : `${name((G.first + G.quiz.n + 1) % G.players.length)}’s question`, () => act('nextQuestion'), { go: 1 })] };
+    },
+  };
+  function helpBtn(id, from) { const no = E.helpBlocked(G, id), hint = id === 'hint', cost = hint ? C.hintCost : E.helpCost(G, id), o = hint ? null : G.owner[id], to = hint ? from : o === 'sonny' ? 'Sonny' : o === G.turn.p ? 'yours' : name(o); return btn(hint ? 'Buy a hint' : E.ITEMS[id].name, () => act('help', { id }), { off: no, small: no || (hint ? `${cost} to ${from === 'Sonny' ? 'Sonny' : 'the farmer'}` : `${SHORT[id]}, ${cost}${to === 'yours' ? ' (yours)' : ' to ' + to}`) }); }
 
-  var drawnScene = null;
-  function backdrop(kind) {
-    if (drawnScene === kind) return;
-    drawnScene = kind;
-    Art.scene($('bg'), { pickles: kind === 'splash', seed: 7 });
+  /* Sonny's contract sits on top of whatever was going on */
+  function loanScreen() {
+    const l = G.loan, n = name(l.p), again = G.players[l.p].loans > 0;
+    const fine = l.print ? btn(l.read ? `Handling fee of ${C.finePrint.fee} marbles.` : `Handling fee of ${C.finePrint.fee} marbles added on signing. Marbles are heavy. Somebody has to carry them.`, () => act('readPrint'), { off: l.read, class: 'fine' + (l.read ? ' gone' : '') }) : null;
+    return { deal: { side: true, title: again ? 'A little more help' : 'A little help', rows: [['You get now', l.get], ['You owe Sonny', l.owe]], fine }, say: l.read ? '“Oh, that? That’s just decoration.”' : again ? `“Back so soon, ${n}? Lovely.”` : `“Bit short, ${n}? I’ve got you.”`, sub: l.read ? 'You read it out, so Sonny crossed it off.' : `Sonny Fairweather will lend ${n} ${l.get} marbles. ${again ? '' : 'Pay him back whenever.'}`, acts: [btn('Shake on it', () => act('sign'), { go: 1 }), btn('No thanks', () => act('decline'))] };
   }
 
-  function renderSplash() {
-    var el = $('splash');
-    if (!ui.splash) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('button');
-      el.id = 'splash';
-      el.type = 'button';
-      el.className = 'splash-screen';
-      el.setAttribute('aria-label', 'Start: press any key');
-      el.innerHTML = '<div class="logo"><h1>Are We<br>Home Yet?</h1><div class="tag">a game show you can’t leave</div></div>' +
-        '<div class="press">Press any key</div>';
-      document.body.appendChild(el);
-      el.focus();
-    }
-  }
-
-  function leaveSplash() {
-    ui.splash = false;
-    render();
-  }
-
-  function renderKeys() {
-    var el = $('keys');
-    if (!game) { el.innerHTML = ''; return; }
-    var list = controls();
-    var phase = game.phase, extra = [];
-    if (phase === 'board') extra.push('<span>' + key('1') + '–' + key(String(game.board.cats.length)) + ' category, then ' + key('S') + key('D') + key('T') + '</span>');
-    if (phase === 'answer') extra.push('<span>' + key('A') + '–' + key('D') + ' lock the answer</span>');
-    el.innerHTML = extra.join('') + list.filter(function (c) { return !c.hidden && !c.amount; }).map(function (c) {
-      return '<span>' + key(c.k) + ' ' + esc(c.label) + '</span>';
-    }).join('') + '<span>' + key('Z') + ' undo</span><span>' + key('?') + ' rules and keys</span>';
-  }
-
+  /* ---- putting a screen up ---- */
+  let lastCard = '';
   function render() {
-    document.body.dataset.phase = ui.splash ? 'splash' : game ? game.phase : 'setup';
-    var sceneOn = ui.splash || !game || SCENE.indexOf(game.phase) !== -1;
-    document.body.classList.toggle('scene', sceneOn);
-    if (sceneOn) backdrop(ui.splash ? 'splash' : 'story');
-    renderSplash();
-    var app = $('app');
-    app.hidden = ui.splash;
-    if (ui.splash) return;
-    app.classList.toggle('story', !game || STORY.indexOf(game.phase) !== -1);
-    renderBanner();
-    $('stage').innerHTML = game ? STAGES[game.phase]() : stageSetup();
-    renderSeats();
-    renderJar();
-    renderKeys();
-    if (!game) {
-      var first = document.querySelector('#setup input');
-      if (first && document.activeElement === document.body) first.focus();
-    }
+    const V = ui.screen !== 'game' ? FIRST[ui.screen]() : G.loan ? { ...PHASE.quiz(), ...loanScreen() } : PHASE[G.phase]();
+    const signed = ui.screen === 'game' && G.signed && G.phase === 'quiz' && !G.loan ? `${name(G.signed.p)} owes Sonny ${G.players[G.signed.p].tab}.${G.signed.fee ? ` The extra ${G.signed.fee} was in the small print.` : ''} ` : '';
+    const had = $('acts').contains(document.activeElement);
+    $('say').textContent = Scene.plain(V.say); $('sub').textContent = signed + (V.sub || '');
+    $('acts').replaceChildren(...(V.acts || []).filter(Boolean));
+    const card = $('card'); card.hidden = !V.card; if (V.card) { card.dataset.kind = V.card.class || ''; card.replaceChildren(...V.card.body.filter(Boolean)); }
+    const d = $('deal'); d.hidden = !V.deal; d.dataset.side = V.deal?.side ? 'yes' : ''; $('top').hidden = !!V.deal?.side && !Scene.S.narrow; if (V.deal) d.replaceChildren(el('h2', { class: 'hand' }, Scene.plain(V.deal.title)), el('dl', {}, V.deal.rows.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, String(b))])), ...[V.deal.text && el('p', {}, V.deal.text), V.deal.fine].filter(Boolean));
+    const chase = ui.screen === 'game' && !['story', 'split', 'auction', 'cart'].includes(G.phase); $('chase').hidden = !chase; if (chase) $('km').textContent = G.gap + ' km ahead';
+    $('undo').disabled = !past.length;
+    Scene.aside(ui.screen === 'names');
+    if (had) ($('acts').querySelector('.go:not(:disabled)') || $('acts').querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
   }
+  const honk = () => { Sound.play('horn'); Scene.honk(); };
 
-  // ---------- help ----------
+  /* ---- menu ---- */
+  const menu = $('menu'); $('menuBtn').onclick = () => menu.showModal(); $('undo').onclick = () => { menu.close(); undo(); };
+  $('sound').onclick = e => { Sound.on = !Sound.on; e.currentTarget.textContent = Sound.on ? 'Sound is on' : 'Sound is off'; e.currentTarget.setAttribute('aria-pressed', Sound.on); };
+  $('quit').onclick = () => { menu.close(); ui.screen = 'title'; Scene.show(null); G = null; past = []; render(); };
 
-  function showHelp() {
-    var o = $('overlay');
-    o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
-      '<h2 id="help-title">How a turn works</h2><dl>' +
-      '<dt>Pick</dt><dd>The player in the banner picks a tile. Single pays ×1, Double ×2, Triple ×3.</dd>' +
-      '<dt>Claim</dt><dd>They bet that they know the answer, without saying it. Or fold for ' + C.foldCost + '.</dd>' +
-      '<dt>Back or Doubt</dt><dd>Everyone else, in turn. A Back wins with the claimer; a Doubt wins if they’re wrong. Nobody names an option.</dd>' +
-      '<dt>Answer</dt><dd>The claimer says it out loud. The driver locks it in.</dd>' +
-      '<dt>Double down</dt><dd>The claimer can double their bet and every Doubt before the reveal.</dd>' +
-      '<dt>Steal</dt><dd>If the claimer is wrong, everyone else can steal: tap one of the other answers or pass. Joining costs ' + C.stealJoin + '; ghosts join free. Right pickers split the claimer’s lost bet plus the joining fees, and a right ghost comes back to life.</dd>' +
-      '<dt>Gold Stars</dt><dd>The ratings. Big claims, Triples, Doubts, double downs and caught bluffs push them up. ' + C.starsTarget + ' airs the finale and lets everyone still alive go home.</dd>' +
-      '<dt>Ghosts</dt><dd>0 marbles, or fewest marbles at a checkpoint, makes you a ghost. Ghosts get no questions but Back or Doubt for free: each right call takes ' + C.ghostCallCredit + ' off their revive cost. Once per stop a ghost can haunt the player picking, who must take a Triple.</dd>' +
-      '<dt>Revive</dt><dd>At a checkpoint the living chip in to bring a ghost back, or try a free rebus.</dd>' +
-      '<dt>Keys</dt><dd>Enter continues. Z undoes. M mutes the sound. Letters on each button do the same as clicking.</dd>' +
-      '</dl><div class="row" style="margin-top:var(--s4)">' +
-      '<button type="button" class="btn go" data-close><span class="main">Back to the game</span><span class="k">Esc</span></button>' +
-      (game ? '<button type="button" class="btn" id="quit"><span class="main">Quit to the cast screen</span><span class="sub">ends this episode</span></button>' : '') +
-      '</div></div>';
-    o.hidden = false;
-    o.querySelector('[data-close]').focus();
-  }
-  function closeOverlay() { $('overlay').hidden = true; }
-
-  // ---------- input ----------
-
-  function runKey(k) {
-    var list = controls();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].k.toUpperCase() === k.toUpperCase()) {
-        if (list[i].off) { toast(list[i].sub || 'Not available.'); return true; }
-        list[i].run();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (ui.splash) { e.preventDefault(); leaveSplash(); return; }
-    var inInput = e.target && e.target.tagName === 'INPUT';
-    if (!$('overlay').hidden) {
-      if (e.key === 'Escape') { closeOverlay(); e.preventDefault(); }
-      return;
-    }
-    if (inInput) return;
-    if (e.key === '?' || e.key === 'Escape') { showHelp(); e.preventDefault(); return; }
-    if (!game) return;
-    if (e.key === 'z' || e.key === 'Z') { undo(); e.preventDefault(); return; }
-    if ((e.key === 'm' || e.key === 'M') && game.phase !== 'board') { toggleMute(); e.preventDefault(); return; }
-    var k = e.key === ' ' ? 'Enter' : e.key;
-    if (k === 'Enter' && e.target && e.target.tagName === 'BUTTON' && e.target.dataset.k !== 'Enter') return; // let focused buttons click
-    if (runKey(k)) e.preventDefault();
+  /* ---- keys: Enter for the main button, A to D for an answer, arrows to drive ---- */
+  addEventListener('keydown', e => {
+    if (menu.open || e.target.matches?.('input') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const driving = ui.screen === 'game' && G.phase === 'road';
+    if (driving && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); Scene.drive(e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (e.repeat) return;
+    if (driving && e.key.toLowerCase() === 'h') honk();
+    if (e.key === 'Enter' && !e.target.closest?.('button')) { const b = $('acts').querySelector('.go:not(:disabled)'); if (b && b.id !== 'drive') { e.preventDefault(); b.click(); } }
+    const i = 'abcd'.indexOf(e.key.toLowerCase()); if (i >= 0 && ui.screen === 'game' && G.phase === 'quiz' && G.turn.step === 'answer') act('answer', { i });
   });
+  addEventListener('keyup', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') Scene.drive(0); });
+  addEventListener('blur', () => Scene.drive(0));
 
-  document.addEventListener('click', function (e) {
-    if (ui.splash) { leaveSplash(); return; }
-    var el = e.target.closest('button');
-    if (!el || el.disabled) return;
-    if (el.id === 'resume') {
-      var saved = loadSaved();
-      if (saved && saved.game) { game = saved.game; past = saved.past || []; shown = {}; render(); }
-      return;
-    }
-    if (el.id === 'quit') { quitToSetup(); return; }
-    if (el.hasAttribute('data-close')) { closeOverlay(); return; }
-    if (el.dataset.steal) {
-      var sp = el.dataset.steal.split('|');
-      dispatch({ type: 'stealPick', player: +sp[0], option: sp[1] === 'pass' ? null : +sp[1] });
-      return;
-    }
-    if (el.dataset.pick) {
-      var parts = el.dataset.pick.split('|');
-      dispatch({ type: 'pickTile', category: game.board.cats[+parts[0]], tier: parts[1] });
-      return;
-    }
-    if (el.dataset.k) runKey(el.dataset.k);
-  });
-
-  $('overlay').addEventListener('click', function (e) { if (e.target.id === 'overlay') closeOverlay(); });
-
-  document.addEventListener('submit', function (e) {
-    if (e.target.id !== 'setup') return;
-    e.preventDefault();
-    var names = [0, 1, 2, 3].map(function (i) { return e.target.elements['p' + i].value; });
-    startGame(names);
-  });
-
-  // ---------- boot ----------
-  var saved = loadSaved();
-  if (saved && saved.game && saved.game.v === 1 && saved.game.phase !== 'results') ui.prefill = saved.game.players.map(function (p) { return p.name; });
-  render();
+  Scene.start($('scene'), v => { ui.arrived = v; if (ui.screen === 'game' && G.phase === 'road') render(); });
+  Scene.show(null); render();
+  if (location.hash === '#test') window.LockIn = { get state() { return G; }, set state(v) { G = v; ui.screen = 'game'; past = []; Scene.show(G); render(); }, act, Scene, ui };
 })();
